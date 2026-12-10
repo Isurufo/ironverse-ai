@@ -1,0 +1,15 @@
+services:
+  web:
+    image: ironverse-ai # build first: DOCKER_BUILDKIT=0 docker build -t ironverse-ai .
+    container_name: ironverse-ai
+    ports: ['8080:80']
+    depends_on: [assist]
+    restart: unless-stopped
+  assist:
+    image: node:24-alpine
+    container_name: ironverse-assist
+    working_dir: /app
+    volumes: ['./server:/app:ro']
+    command: node assist.mjs
+    env_file: .env
+    restart: unless-stopped

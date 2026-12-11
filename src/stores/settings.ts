@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { VOICE } from '@/config/voice'
+import { geminiVoice } from '@/config/voice'
 
 export type Quality = 'low' | 'medium' | 'high'
 
@@ -19,10 +19,8 @@ export interface Settings {
   showLandmarks: boolean
   /** NOVA talks. Staff switch; visitors only get a per-visit mute (stores/assistant). */
   voiceOn: boolean
-  /** Chosen speech voice by name; null = auto-pick the best English one. */
-  voiceName: string | null
-  /** Speaking speed, see VOICE.rate. */
-  voiceRate: number
+  /** Selected Gemini Live voice. Older PC voice names migrate to the default. */
+  voiceName: string
   /** Staff default: NOVA's replies are spoken only, no text. A visitor can switch text on (stores/assistant). */
   voiceOnly: boolean
   /** Visitors may talk to NOVA (mic button). Staff switch; needs internet at the venue. */
@@ -42,8 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   screenShake: true,
   showLandmarks: false,
   voiceOn: true,
-  voiceName: null,
-  voiceRate: VOICE.rate.default,
+  voiceName: geminiVoice(null),
   voiceOnly: false,
   micOn: true,
 }
@@ -51,5 +48,9 @@ export const DEFAULT_SETTINGS: Settings = {
 export const useSettings = create<SettingsStore>()(
   persist((set) => ({ ...DEFAULT_SETTINGS, set: (patch) => set(patch) }), {
     name: 'ironverse.settings',
+    merge: (persisted, current) => {
+      const saved = persisted as Partial<Settings> | undefined
+      return { ...current, ...saved, voiceName: geminiVoice(saved?.voiceName) }
+    },
   }),
 )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { REFUSAL, knowledgeText } from '@/core/assistant/knowledge'
+import { REFUSAL, REFUSAL_SI, knowledgeText } from '@/core/assistant/knowledge'
 import { offlineAnswer } from '@/core/assistant/offline'
 import { completeWord, mentionedProduct, suggest } from '@/core/assistant/suggest'
 
@@ -17,18 +17,15 @@ describe('NOVA offline answers', () => {
     expect(offlineAnswer('Who won the cricket match?')).toBe(REFUSAL)
     expect(offlineAnswer('what is the weather where I live')).toBe(REFUSAL)
   })
+  it('answers common Sinhala questions in Sinhala and recognizes Sinhala product names', () => {
+    expect(offlineAnswer('AXIS HRM ගැන කියන්න')).toContain('වැටුප්')
+    expect(offlineAnswer('ප්ලෝනියෝ ගැන කියන්න')).toContain('ක්ෂුද්‍ර මූල්‍ය')
+    expect(offlineAnswer('FocalID එකේ නිෂ්පාදන මොනවාද?')).toContain('RepDesk')
+    expect(offlineAnswer('FocalID සම්බන්ධ කරගන්නේ කොහොමද?')).toContain('දුරකථන')
+    expect(offlineAnswer('කවුද ක්‍රිකට් තරගය දිනුවේ?')).toBe(REFUSAL_SI)
+  })
   it('knowledge text covers every product', () => {
     expect(knowledgeText()).toContain('RepDesk')
-  })
-})
-
-describe('NOVA reply cleanup', () => {
-  it('strips Markdown and puts list items on their own lines', async () => {
-    const { toPlain } = await import('@/core/assistant/client')
-    expect(toPlain('Our products: 1. **AXIS HRM**: HR. 2. *Plonio*: loans.')).toBe(
-      'Our products:\n1. AXIS HRM: HR.\n2. Plonio: loans.',
-    )
-    expect(toPlain('## Hi\n- one\n* two')).toBe('Hi\n• one\n• two')
   })
 })
 

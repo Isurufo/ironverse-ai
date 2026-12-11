@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { novaStatus } from '@/core/assistant/client'
+import { LIVE } from '@/config/voice'
 import { completeWord, mentionedProduct, suggest } from '@/core/assistant/suggest'
-import { useVoice, voice } from '@/core/assistant/voice'
-import type { MicProblem } from '@/hooks/useDictation'
-import { useMic } from '@/hooks/useMic'
+import type { MicProblem } from '@/core/assistant/live'
 import { useApp } from '@/stores/app'
 import { useAssistant, type NovaMsg } from '@/stores/assistant'
 import { useSettings } from '@/stores/settings'
@@ -98,6 +97,7 @@ function Bubble({
   const end = useRef<HTMLDivElement>(null)
   // Live-voice messages stream in word by word already, so they never type themselves out.
   const shown = m.voiced ? m.text : m.text.slice(0, n)
+  const sinhala = /[\u0D80-\u0DFF]/.test(m.text)
   // keep the newest words in view while the reply types itself
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
@@ -120,7 +120,7 @@ function Bubble({
   }, [animate, m.text.length])
   if (m.role === 'user')
     return (
-      <div className="max-w-[80%] self-end rounded-2xl rounded-br-sm bg-[linear-gradient(180deg,#fff,#d9e4ea)] px-4 py-3 text-xl leading-snug text-void shadow-[0_0_30px_-10px_rgba(34,211,238,0.6)]">
+      <div lang={sinhala ? 'si-LK' : 'en'} className={`max-w-[80%] self-end rounded-2xl rounded-br-sm bg-[linear-gradient(180deg,#fff,#d9e4ea)] px-4 py-3 text-xl ${sinhala ? 'leading-[1.65]' : 'leading-snug'} text-void shadow-[0_0_30px_-10px_rgba(34,211,238,0.6)]`}>
         {m.text}
       </div>
     )
@@ -132,7 +132,8 @@ function Bubble({
       <div className="flex min-w-0 flex-col gap-2">
         <div
           data-testid={hidden ? 'nova-voice-only' : 'nova-text'}
-          className={`whitespace-pre-line rounded-2xl rounded-tl-sm border px-4 py-3 text-xl leading-snug ${m.offTopic ? 'border-gold/50 bg-gold/10' : 'border-white/10 bg-white/5'}`}
+          lang={sinhala ? 'si-LK' : 'en'}
+          className={`whitespace-pre-line rounded-2xl rounded-tl-sm border px-4 py-3 text-xl ${sinhala ? 'leading-[1.65]' : 'leading-snug'} ${m.offTopic ? 'border-gold/50 bg-gold/10' : 'border-white/10 bg-white/5'}`}
         >
           {hidden ? (
             <>
@@ -280,53 +281,44 @@ export function Nova() {
     setOpen,
     setOffline,
     setLive,
-    voiceText,
-    voiceTurnEnd,
     toggleKeys,
     toggleMute,
     setCaptions,
     ask,
     reset,
+    speaking,
+    voiceFailed,
+    micState,
+    problem,
+    activityAt,
+    toggleMic,
+    stopMic,
+    syncVoice,
   } = useAssistant()
-  const speaking = useVoice((s) => s.speaking)
   const voiceOn = useSettings((s) => s.voiceOn)
-  const hasVoice = useVoice((s) => s.voices.length > 0)
-  const canSpeak = voiceOn && hasVoice // staff enabled it and this PC has an English voice
+  const volume = useSettings((s) => s.volume)
+  const canSpeak = voiceOn && volume > 0 && live && !offline
   const voiceOnly = useSettings((s) => s.voiceOnly)
-  const failed = useVoice((s) => s.failed)
-  // Text is hidden only when voice really works: muted, no voice or a blocked/hung engine all show it.
-  const captionsOn = !canSpeak || muted || failed || (captions ?? !voiceOnly)
+  const captionsOn = !canSpeak || muted || voiceFailed || (captions ?? !voiceOnly)
   const [draft, setDraft] = useState('')
   const touched = useRef(performance.now())
   const log = useRef<HTMLDivElement>(null)
   const visible =
     !attract && (mode === 'menu' || mode === 'products' || (mode === 'lab' && !labOpen))
   const touch = () => (touched.current = performance.now())
-  // Tap-to-talk: what the visitor says is sent straight away, like a tapped chip.
-  // With live voice the conversation streams into the chat by itself; otherwise the one finished
-  // sentence is sent like a tapped chip.
-  const mic = useMic({
-    onText: (text) => {
-      touch()
-      setDraft('')
-      void ask(text)
-    },
-    onUser: (text) => voiceText('user', text),
-    onNova: (text) => voiceText('nova', text),
-    onTurnEnd: voiceTurnEnd,
-    onActivity: touch,
-  })
   const micOn = useSettings((s) => s.micOn)
-  const micOk = micOn && !offline && Boolean(navigator.mediaDevices?.getUserMedia)
-  const micState = mic.state
-  const stopMic = mic.stop
-  const talking = speaking || mic.speaking // NOVA's voice is playing (browser voice or live voice)
-  const setMicMuted = mic.setMuted
-  useEffect(() => setMicMuted(muted), [muted, setMicMuted]) // the mute button also silences live voice
-  // The mic is open only while the chat is on screen.
+  const micOk = micOn && live && !offline && Boolean(navigator.mediaDevices?.getUserMedia)
+  const talking = speaking
+  useEffect(() => syncVoice(), [voiceOn, volume, muted, syncVoice])
   useEffect(() => {
-    if (!open || !visible) stopMic()
-  }, [open, visible, stopMic])
+    if (!micOn) stopMic()
+  }, [micOn, stopMic])
+  useEffect(() => { touched.current = performance.now() }, [activityAt])
+  useEffect(() => {
+    if (!problem) return
+    const id = setTimeout(() => useAssistant.setState({ problem: null }), LIVE.problemShownMs)
+    return () => clearTimeout(id)
+  }, [problem])
 
   // Hidden screens, attract mode and 60 s idle all mean "visitor left": forget the chat.
   useEffect(() => {
@@ -335,7 +327,9 @@ export function Nova() {
   useEffect(() => {
     if (!open) return
     touch()
+    let active = true
     novaStatus().then(({ online, live }) => {
+      if (!active) return
       setOffline(!online)
       setLive(live)
     })
@@ -345,24 +339,21 @@ export function Nova() {
         setDraft('')
       }
     }, 1000)
-    return () => clearInterval(id)
+    return () => {
+      active = false
+      clearInterval(id)
+    }
   }, [open, reset, setOffline, setLive])
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight })
   }, [msgs, thinking, keys]) // `keys`: the log shrinks when the keyboard opens, keep the reply in view
   const last = msgs[msgs.length - 1]
-  // NOVA reads each new reply (and the greeting) aloud. A new question, mute or close stops it.
-  useEffect(() => {
-    if (last?.voiced) return // live voice speaks these itself
-    if (!open || muted || last?.role !== 'nova') voice.cancel()
-    else voice.speak(last.text)
-  }, [open, muted, last])
+  useEffect(() => reset, [reset])
 
   if (!visible) return null
 
   const send = (text = draft) => {
     if (!text.trim()) return
-    stopMic() // a chip or the keyboard won: stop listening
     setDraft('')
     void ask(text)
   }
@@ -442,7 +433,7 @@ export function Nova() {
             key={m.id}
             m={m}
             animate={m.role === 'nova' && i === msgs.length - 1 && i > 0 && !m.voiced}
-            hidden={!captionsOn}
+            hidden={Boolean(m.voiced) && !captionsOn}
             live={talking && i === msgs.length - 1}
           />
         ))}
@@ -491,8 +482,7 @@ export function Nova() {
           <input
             id="nova-input"
             data-testid="nova-input"
-            value={micState === 'listening' ? mic.partial : draft}
-            readOnly={micState !== 'idle'}
+            value={draft}
             maxLength={MAX_DRAFT}
             autoComplete="off"
             placeholder={
@@ -540,7 +530,7 @@ export function Nova() {
             aria-label={micState === 'idle' ? 'Talk to NOVA' : 'Stop listening'}
             aria-pressed={micState !== 'idle'}
             className={`${iconBtn} ${micState === 'listening' ? 'nova-mic-live !border-ember !text-ember' : micState === 'connecting' ? '!border-ember/60 !text-ember/70' : ''}`}
-            onClick={mic.toggle}
+            onClick={() => void toggleMic()}
           >
             <Icon d={MICROPHONE} size={24} />
           </button>
@@ -555,13 +545,13 @@ export function Nova() {
           <Icon d={SEND} />
         </button>
       </form>
-      {mic.problem && (
+      {problem && (
         <div
           role="status"
           data-testid="nova-mic-problem"
           className="px-5 pb-3 text-center text-base text-gold"
         >
-          {MIC_PROBLEMS[mic.problem]}
+          {MIC_PROBLEMS[problem]}
         </div>
       )}
       {keys && <Keyboard draft={draft} setDraft={setDraft} onSend={send} />}

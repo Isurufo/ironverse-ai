@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { audioMessage, pcmToFloat, readMessage, rms, setupMessage } from '@/core/assistant/live'
+import { audioMessage, pcmToFloat, readMessage, rms, setupMessage, textMessage } from '@/core/assistant/live'
 import { useAssistant } from '@/stores/assistant'
 
 /** Little-endian 16-bit PCM -> base64, the way Gemini Live sends NOVA's voice. */
@@ -29,11 +29,21 @@ describe('live voice messages', () => {
   })
 
   it('builds the setup and audio messages the API expects', () => {
-    const s = setupMessage({ token: 't', model: 'gemini-4-live', instruction: 'be NOVA' }).setup
+    const s = setupMessage({ token: 't', model: 'gemini-4-live', instruction: 'be NOVA' }, 'Kore').setup
     expect(s.model).toBe('models/gemini-4-live')
     expect(s.generationConfig.responseModalities).toEqual(['AUDIO'])
+    expect(s.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName).toBe('Kore')
     expect(s.systemInstruction.parts[0]?.text).toBe('be NOVA')
     expect(audioMessage('QUJD').realtimeInput.audio.mimeType).toBe('audio/pcm;rate=16000')
+  })
+
+  it('sends typed text as a complete user turn on the audio conversation', () => {
+    expect(textMessage('Tell me about RepDesk')).toEqual({
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text: 'Tell me about RepDesk' }] }],
+        turnComplete: true,
+      },
+    })
   })
 
   it('decodes 16-bit PCM including negative samples', () => {

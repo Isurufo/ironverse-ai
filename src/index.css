@@ -11,8 +11,8 @@
   --color-arc-deep: #0e7490;
   --color-gold: #fbbf24;
   --color-ember: #fb923c;
-  --font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-  --font-body: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans Sinhala', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Noto Sans Sinhala', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   --color-status: #4ade80;
   --color-label: #a1a1aa;
@@ -32,6 +32,14 @@
   font-weight: 100 800;
   font-display: swap;
   src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Noto Sans Sinhala';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/noto-sans-sinhala.woff2') format('woff2');
+  unicode-range: U+0D80-0DFF;
 }
 @font-face {
   font-family: 'Rajdhani';

@@ -17,11 +17,9 @@ Hand-gesture AR superhero simulator for a public exhibition (Dec 18–19, 2026).
 - Game logic (`modes/combat/game.ts`) is pure and injectable-RNG; keep it free of rendering.
 - No TS suppressions, no fake detection data in production paths (`synthetic.ts`/`simulatedHands.ts` are dev/test/attract only).
 - Never record, store or upload camera frames. Leaderboard = anonymous player numbers only.
-- Mic audio exists only to get an answer, and is never recorded or stored by us. Two paths, both streamed live and both opened only by a tap (`hooks/useMic.ts` picks):
-  - Live voice (default when `/api/health` says `live`): `hooks/useLiveVoice.ts` + `core/assistant/live.ts` stream mic audio to Google Gemini Live and play NOVA's voice back. It closes on a tap, silence (`LIVE.silenceCloseS`), closing NOVA, leaving the screen, `LIVE.connectTimeoutMs` or `LIVE.maxSessionS`.
-  - Fallback when live voice is off or cannot start: tap-to-talk (`hooks/useDictation.ts`), streamed live to ElevenLabs Scribe. It closes on silence, a tap, closing NOVA, leaving the screen, or `MIC.maxListenS`.
-  - API keys stay in `server/assist.mjs`; the browser only gets one-time tokens from `/api/live-token` and `/api/scribe-token`. `LIVE_VOICE=off` or no `GEMINI_API_KEY` turns live voice off.
-- `server/knowledge.md` is the single source of FocalID facts for the server (live voice and typed answers). It is read once at start-up. Keep it plain text, from the public site only, with no secrets.
+- Typed questions and tap-to-talk mic audio share one Gemini Live conversation (`stores/assistant.ts`, `core/assistant/live.ts`). NOVA follows the visitor's English or Sinhala; offline typed answers include common Sinhala questions. Mic audio streams only while the visitor has tapped the mic; it is never recorded or stored by us. Sessions close on a tap, silence (`LIVE.silenceCloseS`), closing NOVA, leaving the screen, `LIVE.connectTimeoutMs` or `LIVE.maxSessionS`. When Gemini is unavailable, typed questions use `core/assistant/offline.ts`; mic input is unavailable.
+- API keys stay in `server/assist.mjs`; the browser only gets a short-lived, single-use token from `/api/live-token`. `LIVE_VOICE=off` or no `GEMINI_API_KEY` turns Gemini Live off.
+- `server/knowledge.md` is the server's source of FocalID facts for Gemini Live. It is read once at start-up. Keep it plain text, from the public site only, with no secrets.
 
 ## Dev tools
 - `?debug=1` shows the debug panel (simulated hands follow the mouse) and `window.__ironverse`.

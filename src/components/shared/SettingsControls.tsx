@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { GESTURE_CONFIG } from '@/config/gestures'
-import { VOICE } from '@/config/voice'
-import { useVoice, voice } from '@/core/assistant/voice'
+import { GEMINI_VOICES, geminiVoice } from '@/config/voice'
+import { openLive, type LiveSession } from '@/core/assistant/live'
 import { GestureEngine } from '@/core/gestures/gestureEngine'
 import { runtime } from '@/core/tracking/runtime'
 import { GREETING } from '@/stores/assistant'
@@ -64,8 +64,48 @@ const RANGE = 'w-44 accent-arc'
 export function SettingsControls({ className, only }: { className?: string; only?: SettingsTab }) {
   const show = (t: SettingsTab) => !only || only === t
   const s = useSettings()
-  const voices = useVoice((v) => v.voices)
+  const preview = useRef<LiveSession | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const [previewFailed, setPreviewFailed] = useState(false)
   const [cams, setCams] = useState<MediaDeviceInfo[]>([])
+
+  useEffect(() => () => {
+    const current = preview.current
+    preview.current = null
+    current?.stop()
+    setPreviewing(false)
+  }, [s.voiceName, s.voiceOn, only])
+
+  const testVoice = async () => {
+    if (preview.current) {
+      preview.current.stop()
+      return
+    }
+    setPreviewing(true)
+    setPreviewFailed(false)
+    try {
+      const session = openLive({
+        onUser: () => undefined,
+        onNova: () => undefined,
+        onTurnEnd: () => undefined,
+        onSpeaking: () => undefined,
+        onMicrophone: () => undefined,
+        onActivity: () => undefined,
+        onEnd: (why) => {
+          if (preview.current !== session) return
+          preview.current = null
+          setPreviewing(false)
+          setPreviewFailed(why === 'error')
+        },
+      }, { voiceName: geminiVoice(s.voiceName), volume: s.volume })
+      preview.current = session
+      await session.ready
+      if (preview.current === session) session.sendText(`Say exactly this greeting: ${GREETING}`)
+    } catch {
+      setPreviewing(false)
+      setPreviewFailed(true)
+    }
+  }
 
   useEffect(() => {
     navigator.mediaDevices
@@ -156,18 +196,15 @@ export function SettingsControls({ className, only }: { className?: string; only
           </Row>
           {s.voiceOn && (
             <>
-              <Row label="VOICE">
-                {voices.length === 0 ? (
-                  <span className="text-base text-label">no English voice installed</span>
-                ) : (
+              <Row label="GEMINI VOICE">
                   <span className="flex items-center gap-2">
                     <select
                       className={SELECT}
-                      value={s.voiceName ?? ''}
-                      onChange={(e) => s.set({ voiceName: e.target.value || null })}
+                      data-testid="gemini-voice"
+                      value={s.voiceName}
+                      onChange={(e) => s.set({ voiceName: e.target.value })}
                     >
-                      <option value="">Auto (best English)</option>
-                      {voices.map((n) => (
+                      {GEMINI_VOICES.map((n) => (
                         <option key={n} value={n}>
                           {n}
                         </option>
@@ -176,24 +213,15 @@ export function SettingsControls({ className, only }: { className?: string; only
                     <button
                       type="button"
                       className="k h-11 rounded-xl border border-arc/50 bg-arc/10 px-4 text-[#a5f3fc] hover:bg-arc/25"
-                      onClick={() => voice.speak(GREETING)}
+                      data-testid="gemini-voice-test"
+                      onClick={() => void testVoice()}
                     >
-                      TEST
+                      {previewing ? 'STOP' : 'TEST'}
                     </button>
                   </span>
-                )}
               </Row>
-              <Row label={`VOICE SPEED ${s.voiceRate.toFixed(2)}x`}>
-                <input
-                  type="range"
-                  className={RANGE}
-                  min={VOICE.rate.min}
-                  max={VOICE.rate.max}
-                  step={0.05}
-                  value={s.voiceRate}
-                  onChange={(e) => s.set({ voiceRate: +e.target.value })}
-                />
-              </Row>
+              <p className="text-sm text-label">The selected voice applies to the next conversation.</p>
+              {previewFailed && <p role="status" className="text-sm text-gold">Voice preview is unavailable. Check the connection and try again.</p>}
               <Row label="VOICE ONLY (HIDE TEXT)">
                 <Toggle
                   testId="voice-only-toggle"

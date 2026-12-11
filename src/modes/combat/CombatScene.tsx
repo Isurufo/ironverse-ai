@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { PLAYER } from '@/config/combat'
 import { GESTURE_CONFIG } from '@/config/gestures'
-import { HEAVY_THRUST, SHIELD_RADIUS } from '@/config/visuals'
+import { AIM_RETICLE_SIZE, HEAVY_THRUST, SHIELD_RADIUS } from '@/config/visuals'
 import { audio } from '@/core/audio/audio'
 import { displayToWorld } from '@/core/tracking/coords'
 import { runtime } from '@/core/tracking/runtime'
@@ -310,7 +310,7 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       const active = rep.phase === 'READY' || rep.phase === 'CHARGING'
       const state = aimState[i]!
       const [rx, ry] = displayToWorld(rep.aim.x, rep.aim.y, a)
-      if (active) reticles[i]!.set(rx, ry, 0.22, 0, 0)
+      if (active) reticles[i]!.set(rx, ry, AIM_RETICLE_SIZE, 0, 0)
       else reticles[i]!.mesh.visible = false
       if (!active) {
         state.candidate = null

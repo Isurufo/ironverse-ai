@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { REFUSAL, REFUSAL_SI, knowledgeText } from '@/core/assistant/knowledge'
 import { offlineAnswer } from '@/core/assistant/offline'
-import { completeWord, mentionedProduct, suggest } from '@/core/assistant/suggest'
+import { completeWord, mentionedProducts, suggest } from '@/core/assistant/suggest'
 
 describe('NOVA offline answers', () => {
   it('answers product questions', () => {
@@ -39,8 +39,11 @@ describe('NOVA keyboard suggestions', () => {
   it('starts with common first words and no question', () => {
     expect(suggest('')).toEqual({ words: ['what', 'tell', 'how'], question: null })
   })
-  it('finds the first product a reply mentions', () => {
-    expect(mentionedProduct('RepDesk is like AXIS HRM for sales')?.id).toBe('repdesk')
-    expect(mentionedProduct('Hello there')).toBeNull()
+  it('finds every product a reply mentions in reply order', () => {
+    expect(mentionedProducts('RepDesk is like AXIS HRM for sales').map((p) => p.id)).toEqual([
+      'repdesk',
+      'axis-hrm',
+    ])
+    expect(mentionedProducts('Hello there')).toEqual([])
   })
 })

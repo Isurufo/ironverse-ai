@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useSettings } from '@/stores/settings'
 
 const ART = `${import.meta.env.BASE_URL}art/`
 export const COMBAT_BACKGROUND = `${ART}city.jpg`
@@ -18,6 +19,7 @@ export function VisorFrame() {
 /** Small mirrored camera picture, so players still see themselves while the background replaces the feed. */
 export function CameraPip({ source }: { source: HTMLVideoElement | null }) {
   const ref = useRef<HTMLVideoElement>(null)
+  const cameraMirrored = useSettings((s) => s.cameraMirrored) // same rule as Stage
   useEffect(() => {
     const el = ref.current
     if (!el || !source?.srcObject) return
@@ -31,7 +33,7 @@ export function CameraPip({ source }: { source: HTMLVideoElement | null }) {
       muted
       playsInline
       className="absolute bottom-[16%] left-[7%] z-10 h-[16%] w-[14%] rounded border border-arc/60 object-cover opacity-80"
-      style={{ transform: 'scaleX(-1)' }}
+      style={{ transform: cameraMirrored ? 'none' : 'scaleX(-1)' }}
     />
   )
 }

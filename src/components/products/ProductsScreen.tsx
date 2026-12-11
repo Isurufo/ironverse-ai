@@ -18,17 +18,20 @@ function Btn({
   onClick,
   pressed,
   testId,
+  cyan,
 }: {
   children: React.ReactNode
   onClick: () => void
   pressed?: boolean
   testId?: string
+  /** The "ask NOVA" accent, so it reads as a different kind of action from the tabs. */
+  cyan?: boolean
 }) {
   return (
     <button
       data-gesture-target
       data-testid={testId}
-      className="pbtn"
+      className={cyan ? 'pbtn cyan' : 'pbtn'}
       aria-pressed={pressed}
       onClick={onClick}
     >
@@ -94,16 +97,17 @@ function About({ p }: { p: Product }) {
             <p className="text-[var(--muted)]">
               <b className="text-[var(--ink)]">For:</b> {p.audience}
             </p>
-            {p.reference && (
-              <p className="text-base text-[var(--muted)]">Used by: {p.reference}</p>
-            )}
+            {p.reference && <p className="text-base text-[var(--muted)]">Used by: {p.reference}</p>}
             {p.url && <p className="text-base text-[var(--muted)]">Web: {p.url}</p>}
           </>
         ) : (
           <ul className="space-y-3">
             {shown.map((f) => (
-              <li key={f.title} className="flex gap-3">
-                <span className="mt-1.5 h-4 w-4 flex-none rounded-full border border-[var(--sky)] bg-[var(--sky)]/15" />
+              <li
+                key={f.title}
+                className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-4"
+              >
+                <span className="mt-2 h-3 w-3 flex-none rounded-full bg-arc shadow-[0_0_12px_var(--color-arc)]" />
                 <span>
                   <b className="block">{f.title}</b>
                   <span className="text-[var(--muted)]">{f.text}</span>
@@ -139,12 +143,14 @@ function ProductPanel({
           src={p.logo}
           alt={`${p.name} logo`}
           style={{ background: p.logoBg }}
-          className="h-14 w-14 rounded-lg object-contain"
+          className="h-16 w-16 rounded-2xl object-contain"
           draggable={false}
         />
         <div>
           <h2 className="font-display text-3xl font-extrabold">{p.name}</h2>
-          <p className="text-base font-medium text-[var(--muted)]">{p.tag}</p>
+          <span className="mt-1.5 inline-flex h-7 items-center rounded-full border border-gold/45 bg-gold/10 px-3 font-mono text-xs tracking-[0.14em] text-[#fcd34d]">
+            {p.tag}
+          </span>
         </div>
       </div>
       <div className="my-3 flex flex-none flex-wrap gap-3">
@@ -159,17 +165,14 @@ function ProductPanel({
           Try the demo
         </Btn>
         <Btn
+          cyan
           testId="ask-nova"
           onClick={() => void useAssistant.getState().openWith(`Tell me about ${p.name}`)}
         >
           Ask NOVA
         </Btn>
       </div>
-      {tab === 'about' ? (
-        <About p={p} />
-      ) : (
-        <Demo id={p.id} />
-      )}
+      {tab === 'about' ? <About p={p} /> : <Demo id={p.id} />}
     </section>
   )
 }
@@ -188,7 +191,7 @@ function Contact() {
           className="w-full rounded-xl bg-white p-3"
           draggable={false}
         />
-        <dl className="space-y-1">
+        <dl className="space-y-2">
           {(
             [
               ['WEB', 'focalid.tech'],
@@ -197,14 +200,17 @@ function Contact() {
               ['WHATSAPP', COMPANY.whatsapp],
             ] as const
           ).map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-sm tracking-[0.16em] text-[var(--blue)]">{k}</dt>
-              <dd>{v}</dd>
+            <div key={k} className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2">
+              <dt className="k text-arc">{k}</dt>
+              <dd className="font-semibold">{v}</dd>
             </div>
           ))}
-          <dt className="text-sm tracking-[0.16em] text-[var(--blue)]">OFFICES</dt>
+          <dt className="k pt-2 text-gold">OFFICES</dt>
           {COMPANY.offices.map((o) => (
-            <dd key={o} className="text-lg">
+            <dd
+              key={o}
+              className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2 text-lg"
+            >
               {o}
             </dd>
           ))}

@@ -32,10 +32,13 @@ export async function askNova(history: ChatTurn[]): Promise<{ text: string; offl
   return { text: offlineAnswer(history.at(-1)?.content ?? ''), offline: true }
 }
 
-export async function novaOnline(): Promise<boolean> {
+/** `online`: the chat brain works. `live`: the server also offers live voice chat. */
+export async function novaStatus(): Promise<{ online: boolean; live: boolean }> {
   try {
-    return (await fetch('/api/health', { signal: AbortSignal.timeout(3000) })).ok
+    const r = await fetch('/api/health', { signal: AbortSignal.timeout(3000) })
+    const body = (await r.json().catch(() => ({}))) as { live?: unknown }
+    return { online: r.ok, live: body.live === true }
   } catch {
-    return false
+    return { online: false, live: false }
   }
 }

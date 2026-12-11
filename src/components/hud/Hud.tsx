@@ -24,13 +24,13 @@ function Meter({
     <div data-testid={testId}>
       <div className="flex justify-between">
         <span className="k">{label}</span>
-        <span className={`font-display text-sm ${alert ? 'text-ember' : ''}`}>
+        <span className={`font-tech text-sm font-bold tabular-nums ${alert ? 'text-ember' : ''}`}>
           {Math.round(pct)}%
         </span>
       </div>
-      <div className="mt-1.5 h-2.5 rounded-full bg-line">
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/10">
         <div
-          className={`h-full transition-[width] duration-300 ${alert ? 'pulse' : ''}`}
+          className={`h-full rounded-full transition-[width] duration-300 ${alert ? 'pulse' : ''}`}
           style={{ width: `${pct}%`, background: alert ? '#ff7a1a' : color }}
         />
       </div>
@@ -47,7 +47,7 @@ function Footer({ inset = false }: { inset?: boolean }) {
       className={`absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-6 bg-gradient-to-t from-void/80 to-transparent pt-16 ${inset ? 'px-[9%] pb-[11%]' : 'px-8 pb-5'}`}
     >
       <div className="panel w-60 px-4 py-3">
-        <Meter label="Charge" pct={charge * 100} />
+        <Meter label="Charge" pct={charge * 100} color="linear-gradient(90deg, #22d3ee, #fbbf24)" />
       </div>
       <div className="panel max-w-[40vw] px-6 py-3 text-center">
         <div className="k">Active power</div>
@@ -95,7 +95,7 @@ function PowerGuide() {
       {GUIDE.map((g) => (
         <li
           key={g.key}
-          className={`border-b border-line px-2 py-1.5 last:border-b-0 ${active === g.key ? 'bg-arc/10 text-arc' : 'text-white/80'}`}
+          className={`border-b border-white/10 px-2 py-1.5 last:border-b-0 ${active === g.key ? 'bg-arc/10 text-arc shadow-[inset_2px_0_0_var(--color-arc)]' : 'text-white/80'}`}
         >
           <div className="flex items-center justify-between font-display text-[0.7rem] font-bold tracking-tight">
             {g.name}
@@ -114,7 +114,8 @@ export function FreePlayHud() {
   const [training, setTraining] = useState(true)
   return (
     <>
-      <div className="panel k absolute left-[9%] top-[19%] z-10 px-3 py-1.5 !text-arc">
+      <div className="panel k absolute left-[9%] top-[19%] z-10 flex items-center gap-2 !rounded-full px-3.5 py-1.5 !text-arc">
+        <span className="h-1.5 w-1.5 rounded-full bg-status shadow-[0_0_8px_var(--color-status)]" />
         Free play · no timer
       </div>
       <button
@@ -168,10 +169,27 @@ function Arc({
           style={{ strokeDasharray: `${lit} 100`, transition: 'stroke-dasharray 0.3s' }}
         />
       </mask>
-      <path d={d} pathLength={100} fill="none" stroke="#1b2b3a" strokeWidth={11} strokeDasharray={SEGMENTS} />
-      <g className={alert ? 'pulse' : undefined} style={{ filter: `drop-shadow(0 0 7px ${color})` }}>
+      <path
+        d={d}
+        pathLength={100}
+        fill="none"
+        stroke="#1b2b3a"
+        strokeWidth={11}
+        strokeDasharray={SEGMENTS}
+      />
+      <g
+        className={alert ? 'pulse' : undefined}
+        style={{ filter: `drop-shadow(0 0 7px ${color})` }}
+      >
         <g mask={`url(#${id})`}>
-          <path d={d} pathLength={100} fill="none" stroke={color} strokeWidth={11} strokeDasharray={SEGMENTS} />
+          <path
+            d={d}
+            pathLength={100}
+            fill="none"
+            stroke={color}
+            strokeWidth={11}
+            strokeDasharray={SEGMENTS}
+          />
         </g>
       </g>
     </>
@@ -226,7 +244,12 @@ export function CombatHud() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <Arc side="left" pct={armour} color={lowArmour ? '#fb923c' : '#4ade80'} alert={lowArmour} />
+          <Arc
+            side="left"
+            pct={armour}
+            color={lowArmour ? '#fb923c' : '#4ade80'}
+            alert={lowArmour}
+          />
           <Arc side="right" pct={shield} color="#22d3ee" />
         </svg>
         <div className="cmb-corner left-[9.4%]">
@@ -248,7 +271,10 @@ export function CombatHud() {
         </div>
         <div className="cmb-g left-[8.6%]">
           <span className="cmb-k">Armour</span>
-          <b data-testid="health" className={`cmb-val ${lowArmour ? '!text-ember' : '!text-status'}`}>
+          <b
+            data-testid="health"
+            className={`cmb-val ${lowArmour ? '!text-ember' : '!text-status'}`}
+          >
             {armour}%
           </b>
         </div>
@@ -296,10 +322,12 @@ function Results() {
         </h1>
         <div className="panel mt-9 px-5 py-4">
           <div className="k">Final score</div>
-          <div className="font-display text-5xl font-bold tabular-nums">{score}</div>
+          <div className="font-tech text-6xl font-bold tabular-nums [text-shadow:0_0_28px_rgba(34,211,238,0.35)]">
+            {score}
+          </div>
         </div>
-        <div className="mt-6 flex items-center gap-4 rounded-2xl border border-gold bg-gold/10 px-5 py-4">
-          <div className="font-display text-2xl font-bold text-gold">Player {player}</div>
+        <div className="mt-6 flex items-center gap-4 rounded-2xl border border-gold/70 bg-[linear-gradient(180deg,rgba(251,191,36,0.16),rgba(251,191,36,0.06))] px-5 py-4 shadow-[0_0_28px_rgba(251,191,36,0.14)]">
+          <div className="font-tech text-2xl font-bold text-gold">Player {player}</div>
           {lastRank ? (
             <div className="ml-auto text-lg text-label">Rank #{lastRank} today</div>
           ) : null}
@@ -321,7 +349,7 @@ function Results() {
         aria-label="Leaderboard"
         className="panel absolute right-[7vw] top-[11vh] w-[34vw] max-w-[480px]"
       >
-        <div className="flex items-center justify-between border-b border-arc/30 px-4 py-3.5">
+        <div className="flex items-center justify-between border-b border-glass-edge px-4 py-3.5">
           <span className="font-display text-base font-bold">Today&apos;s top 8</span>
           <span className="k">Anonymous</span>
         </div>
@@ -331,7 +359,7 @@ function Results() {
             return (
               <li
                 key={`${e.player}-${i}`}
-                className={`grid h-12 grid-cols-[3.5rem_1fr_auto] items-center border-b border-line px-4 last:border-b-0 ${me ? 'bg-gold/15 text-gold' : ''}`}
+                className={`grid h-12 grid-cols-[3.5rem_1fr_auto] items-center border-b border-white/10 px-4 last:border-b-0 ${me ? 'bg-gold/15 text-gold shadow-[inset_2px_0_0_var(--color-gold)]' : i < 3 ? 'text-ink' : 'text-label'}`}
               >
                 <span>{String(i + 1).padStart(2, '0')}</span>
                 <span>

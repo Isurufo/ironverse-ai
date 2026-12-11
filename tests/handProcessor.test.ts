@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { HandProcessor } from '@/core/tracking/handProcessor'
+import { handsFromState, sim } from '@/core/tracking/simulatedHands'
 import { makeSyntheticHand, toRawHand } from '@/core/tracking/synthetic'
+import { useSettings } from '@/stores/settings'
 
 const A = 16 / 9
 const raw = (side: 'Left' | 'Right', x: number, extra = {}) =>
@@ -68,6 +70,40 @@ describe('HandProcessor', () => {
     p.process([raw('Right', 0.5)], 0, A)
     p.process([], 1000, A)
     expect(p.process([raw('Right', 0.5)], 1100, A).right!.trackedSince).toBe(1100)
+  })
+})
+
+describe('camera that already mirrors its picture (some laptops)', () => {
+  const rawM = (side: 'Left' | 'Right', x: number) =>
+    toRawHand(makeSyntheticHand({ side, at: { x, y: 0.5 } }), side, 0.95, true)
+  afterEach(() => useSettings.setState({ cameraMirrored: false }))
+
+  it("keeps the player's real side and screen position", () => {
+    const f = new HandProcessor().process([rawM('Right', 0.7), rawM('Left', 0.3)], 0, A, true)
+    expect(f.right!.palmCenter.x).toBeCloseTo(0.7, 2)
+    expect(f.left!.palmCenter.x).toBeCloseTo(0.3, 2)
+  })
+
+  it('without the setting, the same camera gives swapped, reversed hands (the bug being fixed)', () => {
+    const f = new HandProcessor().process([rawM('Right', 0.7)], 0, A, false)
+    expect(f.right).toBeNull()
+    expect(f.left!.palmCenter.x).toBeCloseTo(0.3, 2)
+  })
+
+  it('falls back to screen position when the detector labels both hands the same', () => {
+    const f = new HandProcessor().process([rawM('Right', 0.3), rawM('Right', 0.7)], 0, A, true)
+    expect(f.left!.palmCenter.x).toBeCloseTo(0.3, 2)
+    expect(f.right!.palmCenter.x).toBeCloseTo(0.7, 2)
+  })
+
+  it('simulated hands (debug panel, attract screen) land on the right side for either setting', () => {
+    for (const mirrored of [false, true]) {
+      useSettings.setState({ cameraMirrored: mirrored })
+      const hands = handsFromState({ ...sim, left: 'off', right: 'open', x: 0.7, separation: 0 }, A)
+      const f = new HandProcessor().process(hands, 0, A, mirrored)
+      expect(f.left).toBeNull()
+      expect(f.right!.palmCenter.x).toBeCloseTo(0.7, 2)
+    }
   })
 })
 

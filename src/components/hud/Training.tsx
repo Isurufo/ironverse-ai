@@ -63,7 +63,7 @@ export function Training({ onFinish }: { onFinish: () => void }) {
             {TRAINING_STEPS.map((t, i) => (
               <span
                 key={t.title}
-                className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && ticked) ? 'bg-status' : i === step ? 'bg-arc/60' : 'bg-white/15'}`}
+                className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && ticked) ? 'bg-status shadow-[0_0_8px_rgba(74,222,128,0.55)]' : i === step ? 'bg-arc shadow-[0_0_8px_rgba(34,211,238,0.55)]' : 'bg-white/15'}`}
               />
             ))}
           </div>

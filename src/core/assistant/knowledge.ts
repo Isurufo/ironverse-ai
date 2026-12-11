@@ -9,5 +9,5 @@ export function knowledgeText(): string {
     (p) =>
       `${p.name} (${p.tag}): ${p.purpose} For: ${p.audience}${p.reference ? ` Used by: ${p.reference}.` : ''}${p.url ? ` Site: ${p.url}.` : ''} Features: ${p.features.map((f) => `${f.title} - ${f.text}`).join(' ')}`,
   ).join('\n')
-  return `${COMPANY.name}: ${COMPANY.blurb} Facts: ${COMPANY.facts.join(', ')}. Website ${COMPANY.site}. Email ${COMPANY.email}. Phone ${COMPANY.phone}. WhatsApp ${COMPANY.whatsapp}. Offices: ${COMPANY.offices.join('; ')}.\nPRODUCTS:\n${products}`
+  return `${COMPANY.name}: ${COMPANY.blurb} Facts: ${COMPANY.facts.join(', ')}. Website ${COMPANY.site}. Email ${COMPANY.email}. Phone ${COMPANY.phone}. WhatsApp ${COMPANY.whatsapp} (messages only). Offices: ${COMPANY.offices.join('; ')}.\nPRODUCTS:\n${products}`
 }

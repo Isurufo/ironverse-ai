@@ -1,4 +1,5 @@
 import { GestureEngine } from '../gestures/gestureEngine'
+import { useSettings } from '@/stores/settings'
 import type { RawHand, TrackingFrame } from '@/types/tracking'
 import { HandProcessor } from './handProcessor'
 import type { HandTracker } from './handTracker'
@@ -48,6 +49,14 @@ export class TrackingRuntime {
   private windowStart = 0
   private windowFrames = 0
   private windowInference = 0
+
+  /**
+   * The camera already mirrors its picture (some laptops). Read from the staff setting on every
+   * use, so there is one source of truth and a saved choice applies from the first frame.
+   */
+  get cameraMirrored(): boolean {
+    return useSettings.getState().cameraMirrored
+  }
 
   /** Replace the engine (e.g. sensitivity changed). Subscribers must re-subscribe to `engine.bus`. */
   setEngine(engine: GestureEngine): void {
@@ -118,7 +127,7 @@ export class TrackingRuntime {
         hands = this.attract ? this.attract() : real
       }
       if (hands) {
-        this.frame = this.processor.process(hands, now, this.aspect)
+        this.frame = this.processor.process(hands, now, this.aspect, this.cameraMirrored)
         this.engine.update(this.frame)
         this.recordStats(now, inference)
       }

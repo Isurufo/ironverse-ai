@@ -6,6 +6,11 @@ export type Quality = 'low' | 'medium' | 'high'
 
 export interface Settings {
   cameraDeviceId: string | null
+  /**
+   * The camera (or its driver) already mirrors its picture, as some laptops do. Without this, the
+   * picture looks reversed, hands move the wrong way and Left/Right are swapped.
+   */
+  cameraMirrored: boolean
   /** 0.5 (relaxed, slower confirm) .. 1.5 (twitchy, faster confirm). */
   gestureSensitivity: number
   quality: Quality
@@ -20,6 +25,8 @@ export interface Settings {
   voiceRate: number
   /** Staff default: NOVA's replies are spoken only, no text. A visitor can switch text on (stores/assistant). */
   voiceOnly: boolean
+  /** Visitors may talk to NOVA (mic button). Staff switch; needs internet at the venue. */
+  micOn: boolean
 }
 
 interface SettingsStore extends Settings {
@@ -28,6 +35,7 @@ interface SettingsStore extends Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   cameraDeviceId: null,
+  cameraMirrored: false,
   gestureSensitivity: 1,
   quality: 'medium',
   volume: 0.7,
@@ -37,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceName: null,
   voiceRate: VOICE.rate.default,
   voiceOnly: false,
+  micOn: true,
 }
 
 export const useSettings = create<SettingsStore>()(

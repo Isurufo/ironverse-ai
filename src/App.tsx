@@ -11,6 +11,7 @@ import { ProductsScreen } from '@/components/products/ProductsScreen'
 import { GestureCursor } from '@/components/menus/GestureCursor'
 import { SuitUp } from '@/components/menus/SuitUp'
 import { MainMenu } from '@/components/menus/MainMenu'
+import { SettingsScreen } from '@/components/menus/SettingsScreen'
 import { DebugPanel } from '@/components/shared/DebugPanel'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
 import { emergencyReset, OperatorPanel } from '@/components/shared/OperatorPanel'
@@ -39,6 +40,8 @@ const FREE_PLAY_IDLE_S = 20
 const COMBAT_IDLE_S = 12
 /** Adults read: allow a long pause before returning to the menu. */
 const PRODUCTS_IDLE_S = 120
+/** Staff tune settings mostly with the mouse, no hands in view: allow a long pause. */
+const SETTINGS_IDLE_S = 300
 
 const CAMERA_MESSAGES: Partial<Record<CameraStatus, string>> = {
   denied:
@@ -86,7 +89,8 @@ function useAutoReset() {
       } else if (
         (mode === 'free' && idle > FREE_PLAY_IDLE_S) ||
         (mode === 'combat' && idle > COMBAT_IDLE_S) ||
-        (mode === 'products' && idle > PRODUCTS_IDLE_S)
+        (mode === 'products' && idle > PRODUCTS_IDLE_S) ||
+        (mode === 'settings' && idle > SETTINGS_IDLE_S)
       ) {
         awaitVisitor.current = true // the player walked away: the next hand is a new visitor
         setMode('menu')
@@ -119,6 +123,7 @@ function useHotkeys() {
         else if (e.key === '2') setMode('combat')
         else if (e.key === '3') setMode('lab')
         else if (e.key === '4') setMode('products')
+        else if (e.key === '5') setMode('settings')
       }
     }
     window.addEventListener('keydown', on)
@@ -206,6 +211,7 @@ export default function App() {
     (mode === 'menu' ||
       mode === 'lab' ||
       mode === 'products' ||
+      mode === 'settings' ||
       (mode === 'combat' && phase === 'results'))
 
   return (
@@ -215,7 +221,11 @@ export default function App() {
         aspect={aspect}
         background={mode === 'combat' || mode === 'free' ? COMBAT_BACKGROUND : undefined}
       >
-        <ErrorBoundary label="GRAPHICS UNAVAILABLE (WEBGL)" hint={GPU_HINT} autoRetryMs={GPU_RETRY_MS}>
+        <ErrorBoundary
+          label="GRAPHICS UNAVAILABLE (WEBGL)"
+          hint={GPU_HINT}
+          autoRetryMs={GPU_RETRY_MS}
+        >
           <ArLayer paused={mode === 'products'}>
             {mode === 'combat' && <CombatScene />}
             {mode === 'lab' && labOpen && <WeaponHologram />}
@@ -248,8 +258,13 @@ export default function App() {
         </>
       )}
       {mode === 'lab' && <AiLab />}
+      {mode === 'settings' && <SettingsScreen />}
       {mode === 'products' && (
-        <ErrorBoundary label="PRODUCT SCREEN: GRAPHICS UNAVAILABLE" hint={GPU_HINT} autoRetryMs={GPU_RETRY_MS}>
+        <ErrorBoundary
+          label="PRODUCT SCREEN: GRAPHICS UNAVAILABLE"
+          hint={GPU_HINT}
+          autoRetryMs={GPU_RETRY_MS}
+        >
           <ProductsScreen />
         </ErrorBoundary>
       )}
@@ -258,14 +273,14 @@ export default function App() {
       {suitUp && mode === 'menu' && <SuitUp camera={status} model={model} />}
       {camMsg && !runtime.simulator && (
         <div
-          className="absolute inset-x-0 top-0 z-40 bg-ember/90 p-3 text-center text-sm font-bold tracking-widest text-void"
+          className="absolute inset-x-0 top-0 z-40 bg-ember/90 p-3 text-center font-mono text-sm font-bold tracking-[0.12em] text-void shadow-[0_8px_30px_-10px_rgba(251,146,60,0.8)]"
           data-testid="camera-error"
         >
           {camMsg}
         </div>
       )}
       {model === 'error' && !runtime.simulator && (
-        <div className="absolute inset-x-0 top-10 z-40 bg-ember/90 p-3 text-center text-sm font-bold tracking-widest text-void">
+        <div className="absolute inset-x-0 top-10 z-40 border-t border-void/25 bg-ember/80 p-3 text-center font-mono text-xs font-bold tracking-[0.08em] text-void">
           HAND-TRACKING MODEL FAILED TO LOAD: run `npm install` to prepare offline assets, then
           reload. Keyboard/mouse still work.
         </div>
@@ -274,7 +289,8 @@ export default function App() {
       <Nova />
       <GestureCursor enabled={cursorOn} />
       {operatorOpen && <OperatorPanel />}
-      {camMsg && !simFallback && !runtime.simulator && <NoCameraCard />}
+      {/* Not over Settings: the camera chooser lives there and the card would cover it. */}
+      {camMsg && !simFallback && !runtime.simulator && mode !== 'settings' && <NoCameraCard />}
       {(SHOW_DEBUG || simFallback) && <DebugPanel />}
     </div>
   )

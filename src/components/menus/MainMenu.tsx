@@ -77,7 +77,7 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
     <div className="menu-bg absolute inset-0 z-20" data-testid="main-menu">
       <header className="absolute inset-x-[4vw] top-[4vh] flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-muted text-arc">
+          <span className="grid h-10 w-10 place-items-center rounded-xl border border-arc/50 bg-arc/10 text-arc">
             <svg
               width="22"
               height="22"
@@ -95,7 +95,7 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
             IRONVERSE<span className="text-arc"> AI</span>
           </div>
         </div>
-        <div className="flex gap-2.5">
+        <div className="flex items-center gap-2.5">
           <span className="chip">
             {dot(camera === 'ready')}Camera {camera}
           </span>
@@ -106,6 +106,31 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
             <span className="h-2 w-2 rounded-full bg-arc" />
             {hands} {hands === 1 ? 'hand' : 'hands'}
           </span>
+          <button
+            data-gesture-target
+            data-testid="menu-settings"
+            className="hud-btn !min-h-12 !gap-2 !px-4 !text-base"
+            onClick={() => {
+              audio.select()
+              setMode('settings')
+            }}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+              <circle cx="15" cy="6" r="2" />
+              <circle cx="9" cy="12" r="2" />
+              <circle cx="17" cy="18" r="2" />
+            </svg>
+            Settings
+          </button>
         </div>
       </header>
 
@@ -122,7 +147,7 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
       </div>
 
       <nav className="absolute left-[4vw] top-[33vh] grid w-[60vw] max-w-[880px] grid-cols-2 gap-5">
-        {ITEMS.map((it) => (
+        {ITEMS.map((it, i) => (
           <button
             key={it.mode}
             data-gesture-target
@@ -138,6 +163,9 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
               {it.label}
               <small>{it.sub}</small>
             </span>
+            <kbd className="kbd absolute right-4 top-4" aria-hidden="true">
+              {i + 1}
+            </kbd>
           </button>
         ))}
       </nav>
@@ -162,7 +190,7 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
 
       <footer className="k absolute inset-x-[4vw] bottom-[4vh] flex justify-between">
         <span>FocalID Technologies · focalid.tech</span>
-        <span>Keys 1·2·3·4 · F2 operator · offline</span>
+        <span>Keys 1·2·3·4 missions · 5 settings · F2 operator · offline</span>
       </footer>
     </div>
   )

@@ -1,6 +1,6 @@
 import { TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
 import type { HandFrame, HandSide, RawHand, TrackingFrame, Vec3 } from '@/types/tracking'
-import { mirrorPoint } from './coords'
+import { realSide, toDisplay } from './coords'
 import {
   distance,
   fingerExtensions,
@@ -34,11 +34,12 @@ export class HandProcessor {
     this.tracks = { Left: null, Right: null }
   }
 
-  process(raw: RawHand[], timestamp: number, aspect: number): TrackingFrame {
-    const assigned = this.assignSides(raw, aspect)
+  /** `cameraMirrored`: the camera already mirrors its picture (see `toDisplay`, `realSide`). */
+  process(raw: RawHand[], timestamp: number, aspect: number, cameraMirrored = false): TrackingFrame {
+    const assigned = this.assignSides(raw, aspect, cameraMirrored)
     for (const side of ['Left', 'Right'] as const) {
       const hand = assigned[side]
-      if (hand) this.updateTrack(side, hand, timestamp, aspect)
+      if (hand) this.updateTrack(side, hand, timestamp, aspect, cameraMirrored)
       else this.expireTrack(side, timestamp)
     }
     const left = this.tracks.Left?.frame ?? null
@@ -52,7 +53,11 @@ export class HandProcessor {
     }
   }
 
-  private assignSides(raw: RawHand[], aspect: number): Record<HandSide, RawHand | null> {
+  private assignSides(
+    raw: RawHand[],
+    aspect: number,
+    cameraMirrored: boolean,
+  ): Record<HandSide, RawHand | null> {
     const usable = raw
       .filter(
         (h) =>
@@ -63,13 +68,13 @@ export class HandProcessor {
       .sort((a, b) => b.score - a.score)
       .slice(0, 2)
     const out: Record<HandSide, RawHand | null> = { Left: null, Right: null }
-    const sideOf = (h: RawHand): HandSide =>
-      (h.label === 'Left') !== this.cfg.swapHandedness ? 'Left' : 'Right'
+    const sideOf = (h: RawHand): HandSide => realSide(h.label, cameraMirrored)
 
     if (usable.length === 2 && sideOf(usable[0]!) === sideOf(usable[1]!)) {
       // Detector gave both hands the same label: fall back to screen position (mirrored).
       const [a, b] = usable as [RawHand, RawHand]
-      const aLeft = mirrorPoint(a.landmarks[0]!).x < mirrorPoint(b.landmarks[0]!).x
+      const aLeft =
+        toDisplay(a.landmarks[0]!, cameraMirrored).x < toDisplay(b.landmarks[0]!, cameraMirrored).x
       out.Left = aLeft ? a : b
       out.Right = aLeft ? b : a
       return out
@@ -78,11 +83,17 @@ export class HandProcessor {
     return out
   }
 
-  private updateTrack(side: HandSide, hand: RawHand, now: number, aspect: number): void {
+  private updateTrack(
+    side: HandSide,
+    hand: RawHand,
+    now: number,
+    aspect: number,
+    cameraMirrored: boolean,
+  ): void {
     const prev = this.tracks[side]
     const track = prev ?? this.createTrack(now)
     const landmarks = hand.landmarks.map((p, i) => {
-      const m = mirrorPoint(p)
+      const m = toDisplay(p, cameraMirrored)
       return {
         x: track.filters[i * 3]!.filter(m.x, now),
         y: track.filters[i * 3 + 1]!.filter(m.y, now),

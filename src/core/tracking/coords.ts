@@ -1,7 +1,19 @@
 import type { Vec3 } from '@/types/tracking'
 
-/** Raw detector point (camera image, not mirrored) → display space (mirrored). */
-export const mirrorPoint = (p: Vec3): Vec3 => ({ x: 1 - p.x, y: p.y, z: p.z })
+/**
+ * Raw detector point → display space (always mirrored, like a mirror). A normal camera gives an
+ * unmirrored picture, so x is flipped; a camera that already mirrors (some laptops) needs no flip.
+ */
+export const toDisplay = (p: Vec3, cameraMirrored: boolean): Vec3 =>
+  cameraMirrored ? p : { x: 1 - p.x, y: p.y, z: p.z }
+
+/**
+ * Real side of a hand from MediaPipe's label. MediaPipe assumes a mirrored picture, so its label
+ * is right only for a camera that mirrors; for a normal camera Left and Right are swapped.
+ * (Also its own inverse: use it to build the label a detector would report for a real side.)
+ */
+export const realSide = (label: 'Left' | 'Right', cameraMirrored: boolean): 'Left' | 'Right' =>
+  cameraMirrored === (label === 'Left') ? 'Left' : 'Right'
 
 /**
  * Display space (0..1, y down) → Three.js world for the orthographic stage camera.

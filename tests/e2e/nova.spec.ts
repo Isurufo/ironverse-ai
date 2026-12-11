@@ -126,3 +126,128 @@ test('NOVA voice-only hides the text; the captions button brings it back; speed 
   await expect(page.getByTestId('nova-text').first()).toContainText('Hello')
   await expect(page.getByTestId('nova-voice-only')).toHaveCount(0)
 })
+
+test('NOVA mic: a failed token gives a friendly message and typing still works', async ({
+  page,
+}) => {
+  await page.route('**/api/health', (r) => r.fulfill({ status: 200, body: '{}' }))
+  await page.route('**/api/scribe-token', (r) =>
+    r.fulfill({ status: 503, body: '{"error":"not configured"}' }),
+  )
+  await page.route('**/api/assist', (r) => r.fulfill({ json: { reply: 'MOCK ONLINE ANSWER' } }))
+  await page.goto('/?debug=1&delegate=cpu')
+  await page.getByText('simulate hands').click()
+  await page.getByTestId('nova-orb').click()
+  const mic = page.getByTestId('nova-mic')
+  await expect(mic).toBeVisible()
+
+  await mic.click()
+  await expect(page.getByTestId('nova-mic-problem')).toContainText("Voice isn't working")
+  await expect(mic).toHaveAttribute('aria-pressed', 'false') // mic is not left open
+
+  await page.getByTestId('nova-input').fill('what is axis')
+  await page.getByTestId('nova-send').click()
+  await expect(page.getByTestId('nova-log')).toContainText('MOCK ONLINE ANSWER')
+})
+
+test('NOVA mic: hidden when staff switch it off', async ({ page }) => {
+  await page.addInitScript(
+    `localStorage.setItem('ironverse.settings', JSON.stringify({ state: { micOn: false }, version: 0 }))`,
+  )
+  await page.route('**/api/health', (r) => r.fulfill({ status: 200, body: '{}' }))
+  await page.goto('/?debug=1&delegate=cpu')
+  await page.getByText('simulate hands').click()
+  await page.getByTestId('nova-orb').click()
+  await expect(page.getByTestId('nova-status')).toHaveText('Online')
+  await expect(page.getByTestId('nova-mic')).toHaveCount(0)
+})
+
+test('NOVA mic: hidden when NOVA is offline (no internet means no speech to text)', async ({
+  page,
+}) => {
+  await page.route('**/api/health', (r) => r.fulfill({ status: 503, body: '{}' }))
+  await page.goto('/?debug=1&delegate=cpu')
+  await page.getByText('simulate hands').click()
+  await page.getByTestId('nova-orb').click()
+  await expect(page.getByTestId('nova-status')).toHaveText('Offline mode')
+  await expect(page.getByTestId('nova-mic')).toHaveCount(0)
+})
+
+// Opening the (fake) mic, the audio worklet and the socket are several async hops. With software WebGL
+// keeping the CPU busy, one hop can take 0.3 to 8 s, so the default 5 s wait is too short.
+const slow = { timeout: 45_000 }
+
+test('NOVA live voice: a tap streams the talk into the chat, browser voice stays quiet, a tap ends it', async ({
+  page,
+}) => {
+  await stubSpeech(page)
+  await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, live: true } }))
+  await page.route('**/api/live-token', (r) =>
+    r.fulfill({
+      json: { token: 'auth_tokens/test', model: 'gemini-test', instruction: 'be NOVA' },
+    }),
+  )
+  let setup: { setup?: { model?: string; systemInstruction?: { parts?: { text?: string }[] } } } =
+    {}
+  let closed = false
+  let answered = false
+  // A stand-in for Gemini Live: setup -> setupComplete, then the first microphone piece -> a reply.
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
+    ws.onClose(() => (closed = true))
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw))
+      if (m.setup) {
+        setup = m
+        ws.send(JSON.stringify({ setupComplete: {} }))
+      } else if (m.realtimeInput?.audio && !answered) {
+        answered = true
+        const silence = Buffer.alloc(9600).toString('base64') // 0.2 s of 24 kHz 16-bit audio
+        const content = (c: object) => ws.send(JSON.stringify({ serverContent: c }))
+        content({ inputTranscription: { text: 'What products ' } })
+        content({ inputTranscription: { text: 'do you have?' } })
+        content({ modelTurn: { parts: [{ inlineData: { data: silence } }] } })
+        content({ outputTranscription: { text: 'We offer AXIS HRM, ' } })
+        content({ outputTranscription: { text: 'Plonio, RepDesk and NorthBeam.' } })
+        content({ turnComplete: true })
+      }
+    })
+  })
+  await page.goto('/?debug=1&delegate=cpu')
+  await page.getByText('simulate hands').click()
+  await page.getByTestId('nova-orb').click()
+  const said = () => page.evaluate<string[]>('window.__said')
+  await expect.poll(said).toContain('Hello!') // the greeting still uses the browser voice
+
+  const mic = page.getByTestId('nova-mic')
+  await mic.click()
+  await expect(page.getByTestId('nova-log')).toContainText('What products do you have?', slow)
+  await expect(page.getByTestId('nova-log')).toContainText(
+    'We offer AXIS HRM, Plonio, RepDesk and NorthBeam.',
+  )
+  await expect(mic).toHaveAttribute('aria-pressed', 'true') // the session stays open for the next question
+  expect(setup.setup?.model).toBe('models/gemini-test')
+  expect(setup.setup?.systemInstruction?.parts?.[0]?.text).toBe('be NOVA')
+  expect((await said()).join(' ')).not.toContain('We offer') // live voice speaks it, not the browser
+  await expect(page.getByText(/goes to Google/)).toBeVisible()
+
+  await mic.click() // a tap ends the session: mic off, socket closed
+  await expect(mic).toHaveAttribute('aria-pressed', 'false')
+  await expect.poll(() => closed, slow).toBe(true)
+})
+
+test('NOVA live voice: if it cannot start, the mic falls back to dictation', async ({ page }) => {
+  let scribeAsked = false
+  await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, live: true } }))
+  await page.route('**/api/live-token', (r) => r.fulfill({ status: 503, body: '{"error":"x"}' }))
+  await page.route('**/api/scribe-token', (r) => {
+    scribeAsked = true
+    return r.fulfill({ status: 503, body: '{"error":"not configured"}' })
+  })
+  await page.goto('/?debug=1&delegate=cpu')
+  await page.getByText('simulate hands').click()
+  await page.getByTestId('nova-orb').click()
+  await page.getByTestId('nova-mic').click()
+  await expect(page.getByTestId('nova-mic-problem')).toContainText("Voice isn't working", slow)
+  expect(scribeAsked).toBe(true)
+  await expect(page.getByTestId('nova-mic')).toHaveAttribute('aria-pressed', 'false')
+})

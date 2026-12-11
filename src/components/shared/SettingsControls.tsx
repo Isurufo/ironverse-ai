@@ -47,6 +47,7 @@ const Toggle = ({
   <input
     type="checkbox"
     className="sw"
+    data-gesture-target
     data-testid={testId}
     checked={checked}
     onChange={(e) => onChange(e.target.checked)}
@@ -121,6 +122,7 @@ export function SettingsControls({ className, only }: { className?: string; only
           <Row label="CAMERA">
             <select
               className={SELECT}
+              data-gesture-target
               value={s.cameraDeviceId ?? ''}
               onChange={(e) => s.set({ cameraDeviceId: e.target.value || null })}
             >
@@ -152,6 +154,7 @@ export function SettingsControls({ className, only }: { className?: string; only
             <input
               type="range"
               className={RANGE}
+              data-gesture-target
               min={0.5}
               max={1.6}
               step={0.1}
@@ -177,6 +180,7 @@ export function SettingsControls({ className, only }: { className?: string; only
             <input
               type="range"
               className={RANGE}
+              data-gesture-target
               min={0}
               max={1}
               step={0.05}
@@ -200,6 +204,7 @@ export function SettingsControls({ className, only }: { className?: string; only
                   <span className="flex items-center gap-2">
                     <select
                       className={SELECT}
+                      data-gesture-target
                       data-testid="gemini-voice"
                       value={s.voiceName}
                       onChange={(e) => s.set({ voiceName: e.target.value })}
@@ -213,6 +218,7 @@ export function SettingsControls({ className, only }: { className?: string; only
                     <button
                       type="button"
                       className="k h-11 rounded-xl border border-arc/50 bg-arc/10 px-4 text-[#a5f3fc] hover:bg-arc/25"
+                      data-gesture-target
                       data-testid="gemini-voice-test"
                       onClick={() => void testVoice()}
                     >
@@ -239,6 +245,7 @@ export function SettingsControls({ className, only }: { className?: string; only
           <Row label="GRAPHICS">
             <select
               className={SELECT}
+              data-gesture-target
               value={s.quality}
               onChange={(e) => s.set({ quality: e.target.value as Quality })}
             >

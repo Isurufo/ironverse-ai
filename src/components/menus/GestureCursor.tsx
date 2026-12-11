@@ -7,6 +7,24 @@ const DWELL_S = 1.2
 const COOLDOWN_MS = 900
 const INDEX_TIP = 8
 
+function selectTarget(target: HTMLElement, x: number): void {
+  if (target instanceof HTMLInputElement && target.type === 'range') {
+    const rect = target.getBoundingClientRect()
+    const min = Number(target.min || 0)
+    const max = Number(target.max || 100)
+    const raw = min + Math.max(0, Math.min(1, (x - rect.left) / rect.width)) * (max - min)
+    const step = target.step === 'any' ? 0 : Number(target.step || 1)
+    const value = step > 0 ? min + Math.round((raw - min) / step) * step : raw
+    const decimals = step > 0 ? (step.toString().split('.')[1]?.length ?? 0) : 3
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    setter?.call(target, String(Number(value.toFixed(Math.min(decimals, 8)))))
+    target.dispatchEvent(new Event('input', { bubbles: true }))
+    target.dispatchEvent(new Event('change', { bubbles: true }))
+    return
+  }
+  target.click()
+}
+
 /**
  * Touchless pointer. Index fingertip moves the cursor; hovering a `[data-gesture-target]`
  * fills a progress ring (dwell), and a pinch selects immediately. Real DOM buttons underneath,
@@ -64,7 +82,7 @@ export function GestureCursor({ enabled }: { enabled: boolean }) {
           hover.style.setProperty('--dwell', String(progress))
           if (progress >= 1 || (pinching && !pinchWas)) {
             audio.select()
-            hover.click()
+            selectTarget(hover, x)
             cooldownUntil = now + COOLDOWN_MS
             dwell = 0
           }

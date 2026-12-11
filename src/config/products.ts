@@ -43,7 +43,8 @@ export const COMPANY = {
   facts: ['10+ years in the industry', '3 SaaS products in production', '2 offices'],
   site: 'https://focalid.tech/',
   email: 'contact@focalid.tech',
-  phone: '+94 770 6500 99',
+  // focalid.tech: office line for calls; the WhatsApp number (+94 770 6500 99) takes messages only.
+  phone: '+94 332 310 339',
   whatsapp: 'wa.me/94770650099',
   offices: [
     'Colombo: Hatch Works, 14 Sir Baron Jayatilaka Mawatha, Colombo 01',

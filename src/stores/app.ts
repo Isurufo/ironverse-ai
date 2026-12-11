@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ProductId } from '@/config/products'
 
-export type Mode = 'menu' | 'free' | 'combat' | 'lab' | 'products'
+export type Mode = 'menu' | 'free' | 'combat' | 'lab' | 'products' | 'settings'
 
 interface AppStore {
   mode: Mode

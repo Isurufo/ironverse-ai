@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LandmarkOverlay } from '@/components/camera/LandmarkOverlay'
 import { NovaOrb } from '@/components/assistant/Nova'
-import { novaOnline } from '@/core/assistant/client'
+import { novaStatus } from '@/core/assistant/client'
 import { audio } from '@/core/audio/audio'
 import { useApp } from '@/stores/app'
 import type { CameraStatus } from '@/hooks/useCamera'
@@ -19,7 +19,7 @@ export function SuitUp({ camera, model }: { camera: CameraStatus; model: string 
   useEffect(() => {
     audio.suitUp()
     let live = true
-    void novaOnline().then((ok) => live && setNova(ok))
+    void novaStatus().then(({ online }) => live && setNova(online))
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const t = setTimeout(() => setSuitUp(false), reduced ? REDUCED_MS : SUIT_UP_MS)
     return () => {

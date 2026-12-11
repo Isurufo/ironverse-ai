@@ -1,5 +1,6 @@
 import { FINGER_CHAINS } from '@/config/landmarks'
 import type { HandSide, Vec3 } from '@/types/tracking'
+import { realSide, toDisplay } from './coords'
 
 /**
  * Procedural 21-landmark hand for tests, the debug panel and webcam-less development.
@@ -149,11 +150,14 @@ export function makeSyntheticHand(opts: SyntheticHandOptions = {}): Vec3[] {
   })
 }
 
-/** Inverse of the processor's mirroring: what MediaPipe would report for this display-space hand. */
-export function toRawHand(display: Vec3[], side: HandSide, score = 0.95, swapHandedness = true) {
+/**
+ * Inverse of the processor: what MediaPipe would report for this display-space hand, seen by a
+ * normal camera or (`cameraMirrored`) one that already mirrors. Both helpers are their own inverse.
+ */
+export function toRawHand(display: Vec3[], side: HandSide, score = 0.95, cameraMirrored = false) {
   return {
-    landmarks: display.map((p) => ({ x: 1 - p.x, y: p.y, z: p.z })),
-    label: ((side === 'Left') !== swapHandedness ? 'Left' : 'Right') as 'Left' | 'Right',
+    landmarks: display.map((p) => toDisplay(p, cameraMirrored)),
+    label: realSide(side, cameraMirrored),
     score,
   }
 }

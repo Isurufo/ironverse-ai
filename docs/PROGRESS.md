@@ -8,12 +8,13 @@
 - Modes: menu (hand cursor dwell/pinch + keyboard), Free Play, Combat (45 s, combo, hazards, shield defense, daily leaderboard, results, auto-return), AI Lab, operator panel (F2), attract mode, auto-reset, camera-loss recovery, WebGL error boundary.
 - Hologram manipulation (Free Play): pinch grabs, hand moves, twist rotates, two pinching hands resize/rotate (`powers/hologram`). Pure logic + tests; engine untouched. Two-hand pinch resizing is only exercised with synthetic data.
 - No-camera fallback card offers mouse-driven simulated hands.
-- Tests: 60 unit + 6 e2e (simulated hands).
+- Latest readiness run passed lint, type checking, the production build, 101 unit tests, and 29 Playwright tests. The offline smoke test loaded MediaPipe without requests leaving localhost.
 
 ## NOT verified (needs real hardware)
-- Real webcam tracking quality, handedness swap, palm-facing sign, thresholds across hand sizes/lighting/distances.
+- Real webcam tracking quality, handedness swap, palm-facing sign, thresholds across hand sizes/lighting/distances. Check crossed hands in particular because tracking falls back to screen position when MediaPipe labels both hands the same.
 - Real GPU frame rate / latency (e2e ran on software GL at very low FPS), multi-hour soak/memory.
 - Spectator interference, kiosk fullscreen on the exhibition PC, audio autoplay policy.
+- Use the [pre-opening checklist](../README.md#before-doors-open) on the exhibition PC.
 
 ## Not implemented
-Separate lightning power (only fist-charge arcs); worker inference; menu swipe navigation (swipe events exist, unused by UI); custom font (system stack).
+Separate lightning power (only fist-charge arcs), worker inference, and swipe navigation on the main menu. The main menu supports dwell and pinch. Swipe navigation is available in the AI Lab and Products.

@@ -83,6 +83,7 @@ test('aim assist: a shot aimed near a moving enemy homes in and destroys it', as
   )
   await page.getByTestId('sim-right').selectOption('open')
   await expect(page.getByTestId('engine-state')).toContainText('R:READY', { timeout: 8000 })
+  await page.waitForTimeout(350) // acquire the confirmed aim lock before charging
   await page.getByTestId('sim-right').selectOption('fist')
   await expect(page.getByTestId('engine-state')).toContainText('R:CHARGING', { timeout: 8000 })
   await page.waitForTimeout(500)

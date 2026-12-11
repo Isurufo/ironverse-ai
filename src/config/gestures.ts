@@ -1,5 +1,6 @@
 /** All gesture thresholds in one place. `sensitivity` (operator setting) scales confirmation times. */
 export const GESTURE_CONFIG = {
+  aiming: { lockMs: 300 },
   pose: {
     // Mean extension of index..pinky. Enter/exit differ on purpose (hysteresis).
     open: { enterMean: 0.78, exitMean: 0.6, enterMin: 0.55, exitMin: 0.35 },

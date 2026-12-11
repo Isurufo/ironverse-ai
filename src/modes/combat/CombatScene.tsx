@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { PLAYER } from '@/config/combat'
+import { GESTURE_CONFIG } from '@/config/gestures'
 import { HEAVY_THRUST, SHIELD_RADIUS } from '@/config/visuals'
 import { audio } from '@/core/audio/audio'
 import { displayToWorld } from '@/core/tracking/coords'
@@ -42,6 +43,7 @@ const ART_SCALE: Record<TargetKind, number> = { drone: 3.4, holo: 3.4, heavy: 3.
 
 /** Aim assist: a shot aimed within this distance (stage heights) of a target snaps onto it. */
 const AIM_ASSIST = 0.24
+const LOCK_MS = GESTURE_CONFIG.aiming.lockMs
 const BLAST_SECONDS = 0.6
 const BLAST_RGB: Record<TargetKind, [number, number, number]> = {
   drone: [1, 0.6, 0.2],
@@ -94,12 +96,24 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       })),
     [],
   )
+  const reticles = useMemo(() => [createRingFx(0x6beaff), createRingFx(0x6beaff)], [])
+  const candidates = useMemo(() => [createRingFx(0xffc247), createRingFx(0xffc247)], [])
   const locks = useMemo(() => [createRingFx(0xff4d4d), createRingFx(0xff4d4d)], [])
+  const aimState = useMemo(
+    () => [0, 1].map(() => ({ candidate: null as Target | null, since: 0, locked: null as Target | null })),
+    [],
+  )
   const clock = useMemo(() => ({ hudAcc: 0, results: false, lastWave: -1 }), [])
 
   useEffect(() => {
     const aspect = () => runtime.aspect
-    fx.aimAssist = (p) => {
+    fx.aimAssist = (p, side) => {
+      if (side) {
+        const target = aimState[side === 'Left' ? 0 : 1]!.locked
+        return target && game.targets.includes(target)
+          ? { x: target.x, y: target.y, follow: () => (game.targets.includes(target) ? { x: target.x, y: target.y } : null) }
+          : p
+      }
       const t = nearestTarget(p, aspect())
       return t
         ? { x: t.x, y: t.y, follow: () => (game.targets.includes(t) ? { x: t.x, y: t.y } : null) }
@@ -204,9 +218,11 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       )
       hazardVis.forEach((o) => o.dispose())
       blasts.forEach((b) => (b.orb.dispose(), b.ring.dispose()))
+      reticles.forEach((l) => l.dispose())
+      candidates.forEach((l) => l.dispose())
       locks.forEach((l) => l.dispose())
     }
-  }, [targetVis, hazardVis, blasts, locks, practice])
+  }, [targetVis, hazardVis, blasts, reticles, candidates, locks, aimState, practice])
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 0.1) // a stalled tab must not teleport targets
@@ -284,14 +300,39 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       o.set(x, y, h.radius, 0.9, t + i * 3)
     })
 
-    // Red lock ring on the enemy each ready hand is aiming at, so the player sees what a shot will hit.
+    // The reticle shows palm aim; amber marks a candidate and red confirms a timed lock.
     ;(['Left', 'Right'] as const).forEach((side, i) => {
       const rep = snap.repulsor[side]
-      const tg =
-        rep.phase === 'READY' || rep.phase === 'CHARGING' ? nearestTarget(rep.aim, a) : null
-      if (!tg) return locks[i]!.set(0, 0, 0, 0)
-      const [lx, ly] = displayToWorld(tg.x, tg.y, a)
-      locks[i]!.set(lx, ly, tg.radius * 2.4, 0.55 + Math.sin(t * 8) * 0.05)
+      const active = rep.phase === 'READY' || rep.phase === 'CHARGING'
+      const state = aimState[i]!
+      const [rx, ry] = displayToWorld(rep.aim.x, rep.aim.y, a)
+      reticles[i]!.set(rx, ry, 0.035, active ? 0.5 : 1)
+      if (!active) {
+        state.candidate = null
+        state.locked = null
+        state.since = 0
+      } else if (!state.locked || !game.targets.includes(state.locked)) {
+        state.locked = null
+        const target = nearestTarget(rep.aim, a)
+        if (target !== state.candidate) {
+          state.candidate = target
+          state.since = performance.now()
+        } else if (target && performance.now() - state.since >= LOCK_MS) {
+          state.locked = target
+          state.candidate = null
+          audio.select()
+        }
+      }
+      const candidate = state.candidate
+      if (candidate && !state.locked) {
+        const [cx, cy] = displayToWorld(candidate.x, candidate.y, a)
+        candidates[i]!.set(cx, cy, candidate.radius * 2.4, 0.42 + Math.sin(t * 10) * 0.06)
+      } else candidates[i]!.set(0, 0, 0, 0)
+      const locked = state.locked
+      if (locked) {
+        const [lx, ly] = displayToWorld(locked.x, locked.y, a)
+        locks[i]!.set(lx, ly, locked.radius * 2.4, 0.55 + Math.sin(t * 8) * 0.05)
+      } else locks[i]!.set(0, 0, 0, 0)
     })
 
     const nowS = performance.now() / 1000
@@ -335,6 +376,12 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       ))}
       {locks.map((l, i) => (
         <primitive key={`l${i}`} object={l.mesh} />
+      ))}
+      {candidates.map((l, i) => (
+        <primitive key={`c${i}`} object={l.mesh} />
+      ))}
+      {reticles.map((l, i) => (
+        <primitive key={`r${i}`} object={l.mesh} />
       ))}
       {blasts.map((b, i) => (
         <group key={`b${i}`}>

@@ -15,7 +15,7 @@ export const fx = {
   shieldHits: [] as Array<{ x: number; y: number; t: number }>,
   /** Optional aim assist (Combat): snaps a shot to a target near the aim point; `follow` homes it onto the target as it moves. Display space in/out. */
   aimAssist: null as
-    | ((p: { x: number; y: number }) => {
+    | ((p: { x: number; y: number }, side?: 'Left' | 'Right') => {
         x: number
         y: number
         follow?: () => { x: number; y: number } | null

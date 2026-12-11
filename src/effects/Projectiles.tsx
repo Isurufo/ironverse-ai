@@ -73,9 +73,10 @@ export function Projectiles() {
       power: number,
       tint: number | null = null,
       assisted = true,
+      side?: 'Left' | 'Right',
     ) => {
       const s = slots.find((x) => !x.active && x.impactAt < 0) ?? slots[0]!
-      const assist = assisted ? fx.aimAssist?.(to) : null
+      const assist = assisted ? fx.aimAssist?.(to, side) : null
       s.orb.tint(tint)
       Object.assign(s, {
         active: true,
@@ -114,6 +115,7 @@ export function Projectiles() {
             e.charge,
             w?.color ?? null,
             i === mid,
+            e.side,
           )
         }
         audio.blast(e.charge)

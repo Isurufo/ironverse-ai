@@ -1,8 +1,6 @@
 export const TRACKING_CONFIG = {
   /** Camera request. 720p is plenty for hand landmarks and keeps inference cheap. */
   camera: { width: 1280, height: 720, frameRate: 30 },
-  /** MediaPipe's handedness label assumes a mirrored image; we feed the raw frame, so swap. */
-  swapHandedness: true,
   minHandConfidence: 0.5,
   /** Hands smaller than this (stage heights, wrist→knuckle) are far-away spectators: ignored. */
   minHandSize: 0.06,

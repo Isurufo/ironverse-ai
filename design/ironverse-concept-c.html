@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRONVERSE AI — Concept C (Mission Control)</title>
+<style>
+/* Tokens follow the project: navy HUD, 1px hairlines, square buttons, cyan accent, gold on hover, green status. */
+:root{
+  --bg:#050b18; --panel:rgba(8,16,32,.82); --line:rgba(77,208,255,.30); --line2:rgba(77,208,255,.14);
+  --arc:#4dd0ff; --gold:#ffc23d; --ok:#4dffb0; --red:#ff5a4a; --ink:#e8f4ff; --dim:#7f97b0;
+  --disp:'Orbitron','Segoe UI',system-ui,sans-serif; --ui:'Rajdhani','Segoe UI',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:var(--ink);font-family:var(--ui)}
+body{display:grid;place-items:center;overflow:hidden}
+.stage{width:min(100vw,177.78vh);aspect-ratio:16/9;position:relative;overflow:hidden;font-size:calc(min(100vw,177.78vh)/100);background:var(--bg)}
+
+/* ---- camera backdrop (stands in for the live webcam feed) ---- */
+.cam{position:absolute;inset:0;background:
+  radial-gradient(60em 40em at 50% 62%,rgba(77,208,255,.16),transparent 65%),
+  linear-gradient(180deg,#0a1530 0%,#060d1e 60%,#04070f 100%)}
+.cam::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 2px,transparent 2px 5px)}
+.vig{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,11,24,.92) 0,rgba(5,11,24,.35) 38%,rgba(5,11,24,.1) 60%,rgba(5,11,24,.7) 100%)}
+.silh{position:absolute;left:60%;bottom:-6%;width:30em;transform:translateX(-50%);opacity:.5}
+.hands{position:absolute;left:60%;top:40%;width:38em;transform:translate(-50%,-50%)}
+.hands path{fill:none;stroke:var(--arc);stroke-width:2.5;stroke-linecap:round}
+.hands circle{fill:#fff;stroke:var(--arc);stroke-width:2.5}
+.glow{position:absolute;left:60%;top:36%;width:9em;height:9em;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,#fff 0 10%,var(--arc) 30%,transparent 68%);animation:pulse 2.4s ease-in-out infinite}
+
+/* ---- top bar ---- */
+.top{position:absolute;top:0;left:0;right:0;height:7.4em;padding:0 3em;display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(5,11,24,.9),transparent)}
+.brand{display:flex;align-items:center;gap:1.1em}
+.mark{width:3.6em;height:3.6em;border:1px solid var(--arc);display:grid;place-items:center;position:relative}
+.mark::before,.mark::after{content:"";position:absolute;width:.7em;height:.7em;border:2px solid var(--gold)}
+.mark::before{top:-.35em;left:-.35em;border-right:0;border-bottom:0}.mark::after{bottom:-.35em;right:-.35em;border-left:0;border-top:0}
+.mark svg{width:2em;height:2em;color:var(--arc)}
+.brand h1{font:900 1.9em/1 var(--disp);letter-spacing:.2em}.brand h1 b{color:var(--arc)}
+.brand small{display:block;font:500 .85em var(--mono);color:var(--dim);letter-spacing:.22em;margin-top:.45em}
+.chips{display:flex;gap:1em}
+.chip{font:500 .95em var(--mono);letter-spacing:.14em;border:1px solid var(--line);background:var(--panel);padding:.55em 1em;color:var(--dim)}
+.chip i{font-style:normal;color:var(--ok)}
+.chip.ok::before{content:"";display:inline-block;width:.6em;height:.6em;background:var(--ok);margin-right:.7em;animation:pulse 1.6s infinite}
+
+/* ---- left: mission select ---- */
+.menu{position:absolute;left:3em;top:9em;bottom:11.6em;width:41em;display:grid;grid-template-rows:auto repeat(4,1fr) auto;gap:1em}
+.eyebrow{font:500 1em var(--mono);color:var(--arc);letter-spacing:.3em}
+.eyebrow span{color:var(--dim)}
+.opt{position:relative;display:grid;grid-template-columns:5em 1fr auto;align-items:center;gap:1.4em;padding:0 1.6em;cursor:pointer;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);text-align:left;font:inherit;overflow:hidden;
+  transition:border-color .18s,background .18s,transform .18s}
+.opt .no{font:900 2.8em var(--disp);color:var(--line);transition:color .18s}
+.opt h2{font:700 2.1em/1 var(--ui);letter-spacing:.14em}
+.opt p{font:500 1.15em var(--ui);color:var(--dim);margin-top:.3em;letter-spacing:.04em}
+.opt .ic{width:3em;height:3em;color:var(--arc)}
+/* dwell progress bar: fills along the bottom while the gesture cursor hovers (1.2 s in the app) */
+.opt .dwell{position:absolute;left:0;bottom:0;height:.45em;width:0;background:var(--gold)}
+.opt:hover,.opt:focus-visible,.opt.hot{border-color:var(--gold);background:rgba(255,194,61,.07);transform:translateX(.6em);outline:none}
+.opt:hover .no,.opt.hot .no,.opt:focus-visible .no{color:var(--gold)}
+.opt:hover .ic,.opt.hot .ic{color:var(--gold)}
+.opt.hot .dwell{animation:dwell 2.8s linear infinite}
+.opt:focus-visible{box-shadow:0 0 0 3px #fff}
+.opt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.4em;background:var(--arc);opacity:.7}
+.opt.hot::before,.opt:hover::before{background:var(--gold)}
+.cursor{position:absolute;left:35em;top:23.2em;width:4.6em;height:4.6em;border:2px solid var(--gold);border-radius:50%;z-index:5;
+  box-shadow:0 0 1.6em rgba(255,194,61,.6);pointer-events:none}
+.cursor::after{content:"";position:absolute;inset:1.6em;background:var(--gold);border-radius:50%}
+.tip{font:500 1.05em var(--mono);color:var(--dim);letter-spacing:.08em;display:flex;gap:1em;align-items:center}
+.tip kbd{border:1px solid var(--line);padding:.15em .6em;color:var(--ink);font:inherit}
+
+/* ---- right column ---- */
+.right{position:absolute;right:3em;top:9em;bottom:11.6em;width:27em;display:grid;grid-template-rows:auto 1fr;gap:1em}
+.panel{background:var(--panel);border:1px solid var(--line);padding:1.2em 1.4em}
+.panel h3{font:500 .95em var(--mono);letter-spacing:.26em;color:var(--arc);margin-bottom:.9em;display:flex;justify-content:space-between}
+.panel h3 span{color:var(--dim)}
+.row{display:grid;grid-template-columns:2em 1fr auto;gap:.8em;align-items:baseline;padding:.45em 0;border-top:1px solid var(--line2);font:600 1.25em var(--ui);letter-spacing:.06em}
+.row:first-of-type{border-top:0}
+.row b{font:700 .8em var(--mono);color:var(--dim)}.row em{font:700 1em var(--mono);font-style:normal;color:var(--gold)}
+.row.me{color:var(--ok)}.row.me em{color:var(--ok)}
+.nova{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:1em;cursor:pointer;
+  border:1px solid var(--line);background:linear-gradient(180deg,rgba(77,208,255,.06),var(--panel));transition:border-color .18s}
+.nova:hover{border-color:var(--gold)}
+.orb{position:relative;width:11em;height:11em;display:grid;place-items:center}
+.orb i{position:absolute;border-radius:50%;border:1px solid var(--arc);animation:ripple 3.2s ease-out infinite}
+.orb i:nth-child(2){animation-delay:1.06s}.orb i:nth-child(3){animation-delay:2.13s}
+.orb s{width:5.4em;height:5.4em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--arc) 35%,#0a4a78);box-shadow:0 0 3em rgba(77,208,255,.7);animation:pulse 2.4s ease-in-out infinite}
+.nova h2{font:800 1.9em var(--disp);letter-spacing:.2em}
+.nova p{font:500 1.2em var(--ui);color:var(--dim);max-width:16em;line-height:1.3}
+.nova .say{font:600 1.15em var(--ui);color:var(--ink);border:1px solid var(--line);padding:.7em 1em;background:rgba(5,11,24,.7)}
+.nova .say b{color:var(--gold)}
+
+/* ---- bottom: powers cheat-sheet ---- */
+.powers{position:absolute;left:3em;right:3em;bottom:2.2em;height:8.4em;display:grid;grid-template-columns:11em repeat(4,1fr);gap:1em}
+.powers .lead{display:flex;flex-direction:column;justify-content:center;font:500 .95em var(--mono);letter-spacing:.22em;color:var(--arc)}
+.powers .lead b{font:800 1.5em var(--disp);letter-spacing:.12em;color:var(--ink);margin-top:.3em}
+.pw{display:flex;gap:1em;align-items:center;padding:0 1.2em;background:var(--panel);border:1px solid var(--line)}
+.pw svg{flex:none;width:3.6em;height:3.6em;color:var(--c)}
+.pw h4{font:700 1.45em var(--ui);letter-spacing:.14em;color:var(--c)}
+.pw p{font:500 1.05em var(--ui);color:var(--dim);line-height:1.2;margin-top:.15em}
+.p1{--c:#ff7a5a}.p2{--c:var(--arc)}.p3{--c:var(--ok)}.p4{--c:var(--gold)}
+
+@keyframes pulse{50%{opacity:.5;transform:scale(.94)}}
+.glow{animation-name:pulseg}@keyframes pulseg{50%{opacity:.6}}
+@keyframes ripple{0%{width:5.4em;height:5.4em;opacity:.9}100%{width:11em;height:11em;opacity:0}}
+@keyframes dwell{0%{width:0}85%,100%{width:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.opt.hot .dwell{width:60%}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <!-- camera feed backdrop -->
+  <div class="cam"></div>
+  <svg class="silh" viewBox="0 0 300 380" aria-hidden="true"><path fill="#0d1d3c" d="M150 20c-30 0-48 22-48 52 0 22 10 40 22 50-52 14-84 52-90 110L0 380h300l-34-148c-6-58-38-96-90-110 12-10 22-28 22-50 0-30-18-52-48-52z"/></svg>
+  <svg class="hands" viewBox="0 0 400 300" aria-hidden="true">
+    <path d="M80 270V190M80 190L40 150M40 150L24 112M80 190L70 120M70 120L66 70M80 190L96 116M96 116L98 62M80 190L122 130M122 130L134 88M80 190L146 170M146 170L170 146"/>
+    <path d="M320 270V190M320 190L360 150M360 150L376 112M320 190L330 120M330 120L334 70M320 190L304 116M304 116L302 62M320 190L278 130M278 130L266 88M320 190L254 170M254 170L230 146"/>
+    <g><circle cx="80" cy="270" r="6"/><circle cx="80" cy="190" r="7"/><circle cx="40" cy="150" r="5"/><circle cx="24" cy="112" r="5"/><circle cx="70" cy="120" r="5"/><circle cx="66" cy="70" r="5"/><circle cx="96" cy="116" r="5"/><circle cx="98" cy="62" r="5"/><circle cx="122" cy="130" r="5"/><circle cx="134" cy="88" r="5"/><circle cx="146" cy="170" r="5"/><circle cx="170" cy="146" r="5"/>
+    <circle cx="320" cy="270" r="6"/><circle cx="320" cy="190" r="7"/><circle cx="360" cy="150" r="5"/><circle cx="376" cy="112" r="5"/><circle cx="330" cy="120" r="5"/><circle cx="334" cy="70" r="5"/><circle cx="304" cy="116" r="5"/><circle cx="302" cy="62" r="5"/><circle cx="278" cy="130" r="5"/><circle cx="266" cy="88" r="5"/><circle cx="254" cy="170" r="5"/><circle cx="230" cy="146" r="5"/></g>
+  </svg>
+  <div class="glow"></div>
+  <div class="vig"></div>
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
+      <div><h1>IRON<b>VERSE</b> AI</h1><small>UNLOCK YOUR SUPERPOWERS · FOCALID TECHNOLOGIES</small></div>
+    </div>
+    <div class="chips"><span class="chip ok">CAMERA <i>READY</i></span><span class="chip ok">AI <i>READY</i></span><span class="chip">HANDS <i>2</i></span></div>
+  </header>
+
+  <nav class="menu" aria-label="Choose a mode">
+    <div class="eyebrow">SELECT MISSION <span>// HOLD YOUR HAND OVER A CARD</span></div>
+
+    <button class="opt" type="button"><span class="no">01</span>
+      <span><h2>FREE PLAY</h2><p>All four powers. No score. Just have fun.</p></span>
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><i class="dwell"></i></button>
+
+    <button class="opt hot" type="button"><span class="no">02</span>
+      <span><h2>COMBAT</h2><p>45 seconds. Beat drones. Top the leaderboard.</p></span>
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/></svg><i class="dwell"></i></button>
+
+    <button class="opt" type="button"><span class="no">03</span>
+      <span><h2>AI LAB</h2><p>See how the AI sees you. Build a weapon.</p></span>
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="1"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg><i class="dwell"></i></button>
+
+    <button class="opt" type="button"><span class="no">04</span>
+      <span><h2>EXPLORE PRODUCTS</h2><p>Meet AXIS HRM, Plonio, RepDesk, NorthBeam.</p></span>
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/></svg><i class="dwell"></i></button>
+
+    <div class="tip">PINCH = INSTANT SELECT <span>·</span> OR KEYS <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></div>
+  </nav>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <aside class="right">
+    <section class="panel" aria-label="Today's leaderboard">
+      <h3>TODAY'S TOP HEROES <span>DAILY</span></h3>
+      <div class="row"><b>01</b>PLAYER 27<em>14,200</em></div>
+      <div class="row"><b>02</b>PLAYER 08<em>11,650</em></div>
+      <div class="row"><b>03</b>PLAYER 42<em>9,900</em></div>
+      <div class="row me"><b>--</b>YOU: BEAT IT!<em>?</em></div>
+    </section>
+
+    <section class="panel nova" tabindex="0" aria-label="Ask NOVA">
+      <div class="orb"><i></i><i></i><i></i><s></s></div>
+      <h2>ASK NOVA</h2>
+      <p>Your AI guide to FocalID and its products.</p>
+      <div class="say"><b>NOVA:</b> What does RepDesk do?</div>
+    </section>
+  </aside>
+
+  <footer class="powers" aria-label="Your four powers">
+    <div class="lead">YOUR POWERS<b>LEARN 4</b></div>
+
+    <div class="pw p1"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 40V24a3 3 0 016 0v-6a3 3 0 016 0v6a3 3 0 016 0v10c0 5-4 8-9 8h-3c-3 0-5-1-7-4z"/></svg>
+      <div><h4>REPULSOR</h4><p>Open palm, fist to charge, open to fire</p></div></div>
+    <div class="pw p2"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="8"/><path d="M4 24h6M38 24h6M24 4v6M24 38v6"/></svg>
+      <div><h4>ENERGY BALL</h4><p>Palms facing, then clench both to throw</p></div></div>
+    <div class="pw p3"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4l16 6v12c0 10-7 18-16 22C15 40 8 32 8 22V10z"/><path d="M16 20l16 12M32 20L16 32"/></svg>
+      <div><h4>SHIELD</h4><p>Cross your arms to block enemy fire</p></div></div>
+    <div class="pw p4"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="5"/><circle cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="20"/></svg>
+      <div><h4>SHOCKWAVE</h4><p>Hold both fists 2 s, then open fast</p></div></div>
+  </footer>
+</main>
+</body>
+</html>

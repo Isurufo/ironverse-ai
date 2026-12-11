@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode, type RefCallback } from 'react'
 import { coverRect } from '@/core/tracking/coords'
+import { useSettings } from '@/stores/settings'
 
 interface Props {
   videoRef: RefCallback<HTMLVideoElement>
@@ -28,6 +29,8 @@ export function Stage({ videoRef, aspect, background, children }: Props) {
     return () => window.removeEventListener('contextmenu', prevent)
   }, [])
 
+  // The stage always shows a mirror view: flip the picture unless the camera already did.
+  const cameraMirrored = useSettings((s) => s.cameraMirrored)
   const r = coverRect(view.w, view.h, aspect)
   return (
     <div
@@ -37,7 +40,11 @@ export function Stage({ videoRef, aspect, background, children }: Props) {
       <video
         ref={videoRef}
         className="absolute inset-0 h-full w-full"
-        style={{ transform: 'scaleX(-1)', objectFit: 'fill', opacity: background ? 0 : 1 }}
+        style={{
+          transform: cameraMirrored ? 'none' : 'scaleX(-1)',
+          objectFit: 'fill',
+          opacity: background ? 0 : 1,
+        }}
         playsInline
         muted
       />

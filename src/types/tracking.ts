@@ -49,10 +49,10 @@ export interface TrackingFrame {
   aspect: number
 }
 
-/** Raw detector output: one hand, image space (not mirrored), as delivered by MediaPipe. */
+/** Raw detector output: one hand, image space (not mirrored unless the camera mirrors), as delivered by MediaPipe. */
 export interface RawHand {
   landmarks: Vec3[]
-  /** MediaPipe label, which assumes a mirrored input image. */
+  /** MediaPipe label, which assumes a mirrored input image (see `realSide`). */
   label: 'Left' | 'Right'
   score: number
 }

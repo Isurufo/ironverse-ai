@@ -1,27 +1,34 @@
-/** NOVA's spoken voice (browser speechSynthesis, works offline). Tune here only. */
-export const VOICE = {
-  /** Only voices whose language starts with this are offered or auto-picked. */
-  lang: 'en',
-  /** Speaking speed: default, and the range of the F2 slider. */
-  rate: { default: 1.1, min: 0.8, max: 1.4 },
-  pitch: 1,
-  volume: 1,
-  /**
-   * Auto-pick order, best first. "Natural" voices are neural but need internet; the rest are
-   * offline Windows voices. The operator can override the pick in the F2 panel.
-   */
-  prefer: [/natural/i, /aria|jenny|sonia|libby|ryan/i, /google uk english female/i, /zira|hazel|susan/i],
-  /** Safety net: if the engine never reports the end of speech, give up after this long. */
-  maxMsPerChar: 120,
-  graceMs: 4000,
-} as const
+/** Standard prebuilt Gemini voices supported by Live. */
+export const GEMINI_VOICES = [
+  'Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe',
+  'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome',
+  'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux',
+  'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat',
+] as const
 
-/** How NOVA says brand words and symbols. Add a line here when a word is read wrongly. */
-export const SAY: readonly (readonly [RegExp, string])[] = [
-  [/FocalID/gi, 'Focal I D'],
-  [/\bHRM\b/g, 'H R M'],
-  [/RepDesk/gi, 'Rep Desk'],
-  [/NorthBeam/gi, 'North Beam'],
-  [/\bPvt\b\.?/gi, 'Private'],
-  [/\bLtd\b\.?/gi, 'Limited'],
-]
+export type GeminiVoice = (typeof GEMINI_VOICES)[number]
+
+/** Also migrates saved PC voice names from older kiosk settings. */
+export function geminiVoice(name: unknown): GeminiVoice {
+  return GEMINI_VOICES.find((voice) => voice === name) ?? 'Kore'
+}
+
+/** Gemini Live carries typed questions, microphone input and spoken answers. */
+export const LIVE = {
+  apiVersion: 'v1beta',
+  inRate: 16_000,
+  outRate: 24_000,
+  chunkMs: 100,
+  echoTailMs: 250,
+  cushionS: 0.08,
+  speechRms: 0.02,
+  silenceCloseS: 15,
+  maxSessionS: 180,
+  tokenTimeoutMs: 5000,
+  connectTimeoutMs: 20_000,
+  replyTimeoutMs: 30_000,
+  problemShownMs: 6000,
+  maxTextChars: 300,
+  historyTurns: 8,
+  historyChars: 1200,
+} as const

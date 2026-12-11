@@ -52,7 +52,8 @@ export function handsFromState(s: SimState, aspect: number): RawHand[] {
     }
     // Sideways palms must face each other: left palm faces right, right palm faces left.
     if (pose === 'sideways' && side === 'Left') opts.yaw = -90
-    out.push(toRawHand(makeSyntheticHand(opts), side))
+    // Fake the detector of whichever camera is configured, so simulated hands land on the right side.
+    out.push(toRawHand(makeSyntheticHand(opts), side, undefined, runtime.cameraMirrored))
   }
   return out
 }

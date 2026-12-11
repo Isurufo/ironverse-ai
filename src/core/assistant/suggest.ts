@@ -39,13 +39,11 @@ export function suggest(draft: string): { words: string[]; question: string | nu
 /** Replaces the word being typed with `word`, ready for the next one. */
 export const completeWord = (draft: string, word: string) => draft.replace(/\S*$/, '') + word + ' '
 
-/** First FocalID product a NOVA reply talks about, for the "show me" card. */
-export function mentionedProduct(text: string): Product | null {
+/** FocalID products a NOVA reply talks about, ordered as they appear in the reply. */
+export function mentionedProducts(text: string): Product[] {
   const t = text.toLowerCase()
-  let best: { p: Product; at: number } | null = null
-  for (const p of PRODUCTS) {
-    const at = t.indexOf(p.name.toLowerCase())
-    if (at >= 0 && (!best || at < best.at)) best = { p, at }
-  }
-  return best?.p ?? null
+  return PRODUCTS.map((product) => ({ product, at: t.indexOf(product.name.toLowerCase()) }))
+    .filter(({ at }) => at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map(({ product }) => product)
 }

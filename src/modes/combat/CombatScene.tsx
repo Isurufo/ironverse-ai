@@ -96,7 +96,11 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       })),
     [],
   )
-  const reticles = useMemo(() => [createRingFx(0x6beaff), createRingFx(0x6beaff)], [])
+  const reticles = useMemo(() => {
+    const sprites = [createSprite('aim-reticle.png'), createSprite('aim-reticle.png')]
+    sprites.forEach((sprite) => (sprite.mesh.renderOrder = 7))
+    return sprites
+  }, [])
   const candidates = useMemo(() => [createRingFx(0xffc247), createRingFx(0xffc247)], [])
   const locks = useMemo(() => [createRingFx(0xff4d4d), createRingFx(0xff4d4d)], [])
   const aimState = useMemo(
@@ -306,7 +310,8 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       const active = rep.phase === 'READY' || rep.phase === 'CHARGING'
       const state = aimState[i]!
       const [rx, ry] = displayToWorld(rep.aim.x, rep.aim.y, a)
-      reticles[i]!.set(rx, ry, 0.035, active ? 0.5 : 1)
+      if (active) reticles[i]!.set(rx, ry, 0.22, 0, 0)
+      else reticles[i]!.mesh.visible = false
       if (!active) {
         state.candidate = null
         state.locked = null

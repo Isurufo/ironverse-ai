@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { ROUND_S, roundSeconds, type RoundS } from '@/config/combat'
 import { geminiVoice } from '@/config/voice'
 
 export type Quality = 'low' | 'medium' | 'high'
@@ -25,6 +26,8 @@ export interface Settings {
   voiceOnly: boolean
   /** Visitors may talk to NOVA (mic button). Staff switch; needs internet at the venue. */
   micOn: boolean
+  /** Combat round length in seconds (staff). The leaderboard is kept per length. */
+  roundS: RoundS
 }
 
 interface SettingsStore extends Settings {
@@ -43,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceName: geminiVoice(null),
   voiceOnly: false,
   micOn: true,
+  roundS: ROUND_S.default,
 }
 
 export const useSettings = create<SettingsStore>()(
@@ -50,7 +54,12 @@ export const useSettings = create<SettingsStore>()(
     name: 'ironverse.settings',
     merge: (persisted, current) => {
       const saved = persisted as Partial<Settings> | undefined
-      return { ...current, ...saved, voiceName: geminiVoice(saved?.voiceName) }
+      return {
+        ...current,
+        ...saved,
+        voiceName: geminiVoice(saved?.voiceName),
+        roundS: roundSeconds(saved?.roundS),
+      }
     },
   }),
 )

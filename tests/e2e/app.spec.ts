@@ -66,6 +66,30 @@ test('combat challenge: countdown → play → hit a target with a gesture → r
   await expect(page.getByTestId('main-menu')).toBeVisible({ timeout: 10000 })
 })
 
+test('Settings → Game: the chosen round length runs the next round and picks its leaderboard', async ({
+  page,
+}) => {
+  await page.keyboard.press('5')
+  // The debug panel (only with ?debug=1) covers the lowest tab, so click it without the mouse.
+  await page.getByTestId('settings-tab-game').dispatchEvent('click')
+  await page.getByTestId('round-length').selectOption('30')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('main-menu')).toContainText('30 seconds · destroy the drones')
+
+  await page.getByTestId('sim-toggle').check()
+  await page.keyboard.press('2')
+  await expect
+    .poll(() => game(page, 'return g.session.phase'), { timeout: 15000 })
+    .toBe('countdown')
+  await game(page, 'g.session.remaining = 0.01')
+  await expect.poll(() => game(page, 'return g.session.phase'), { timeout: 15000 }).toBe('playing')
+  // A 45 s round would still show about 44 here.
+  expect(await game(page, 'return g.session.remaining')).toBeLessThanOrEqual(30)
+
+  await game(page, 'g.session.remaining = 0.01')
+  await expect(page.getByTestId('results')).toContainText('30 s round', { timeout: 10000 })
+})
+
 test('aim assist: a shot aimed near a moving enemy homes in and destroys it', async ({ page }) => {
   await page.getByTestId('sim-toggle').check()
   await page.keyboard.press('2')

@@ -40,10 +40,7 @@ export class CombatGame {
   private spawnTimer = 0
   private elapsed = 0
 
-  constructor(
-    private readonly rng: () => number = Math.random,
-    private readonly playS = 45,
-  ) {
+  constructor(private readonly rng: () => number = Math.random) {
     this.session.onPhase = (p) => {
       if (p === 'playing') this.beginRound()
       this.events.onPhase?.(p)
@@ -70,13 +67,13 @@ export class CombatGame {
 
   get difficulty(): number {
     if (this.practice) return PRACTICE_DIFFICULTY
-    return difficulty(this.elapsed, this.playS)
+    return difficulty(this.elapsed, this.session.playS)
   }
 
   update(dt: number, input: GameInput): void {
     this.session.tick(dt)
     if (this.session.phase !== 'playing') return
-    if (this.practice) this.session.remaining = this.playS
+    if (this.practice) this.session.remaining = this.session.playS
     this.elapsed += dt
     this.scoring.tick(dt)
     const d = this.difficulty

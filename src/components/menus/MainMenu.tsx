@@ -4,6 +4,7 @@ import { audio } from '@/core/audio/audio'
 import { useApp, type Mode } from '@/stores/app'
 import { useAssistant } from '@/stores/assistant'
 import { useHud } from '@/stores/hud'
+import { useSettings } from '@/stores/settings'
 import type { CameraStatus } from '@/hooks/useCamera'
 
 const Svg = ({ children }: { children: ReactNode }) => (
@@ -20,7 +21,12 @@ const Svg = ({ children }: { children: ReactNode }) => (
   </svg>
 )
 
-const ITEMS: Array<{ mode: Exclude<Mode, 'menu'>; label: string; sub: string; icon: ReactNode }> = [
+const ITEMS: Array<{
+  mode: Exclude<Mode, 'menu'>
+  label: string
+  sub: string | ((roundS: number) => string)
+  icon: ReactNode
+}> = [
   {
     mode: 'free',
     label: 'Free play',
@@ -35,7 +41,7 @@ const ITEMS: Array<{ mode: Exclude<Mode, 'menu'>; label: string; sub: string; ic
   {
     mode: 'combat',
     label: 'Combat challenge',
-    sub: '45 seconds · destroy the drones',
+    sub: (roundS) => `${roundS} seconds · destroy the drones`,
     icon: (
       <Svg>
         <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />
@@ -73,6 +79,7 @@ const dot = (on: boolean) => (
 export function MainMenu({ camera, model }: { camera: CameraStatus; model: string }) {
   const setMode = useApp((s) => s.setMode)
   const hands = useHud((s) => s.hands)
+  const roundS = useSettings((s) => s.roundS)
   return (
     <div className="menu-bg absolute inset-0 z-20" data-testid="main-menu">
       <header className="absolute inset-x-[4vw] top-[4vh] flex items-center justify-between">
@@ -161,7 +168,7 @@ export function MainMenu({ camera, model }: { camera: CameraStatus; model: strin
             <span className="ic">{it.icon}</span>
             <span className="text-xl">
               {it.label}
-              <small>{it.sub}</small>
+              <small>{typeof it.sub === 'function' ? it.sub(roundS) : it.sub}</small>
             </span>
             <kbd className="kbd absolute right-4 top-4" aria-hidden="true">
               {i + 1}

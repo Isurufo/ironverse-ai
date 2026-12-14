@@ -1,8 +1,8 @@
+import { ROUND_S } from '@/config/combat'
 import type { SessionPhase } from './types'
 
 export const SESSION_CONFIG = {
   countdownS: 3,
-  playS: 45,
   resultsS: 10,
 } as const
 
@@ -12,8 +12,12 @@ export class Session {
   /** Seconds left in the current phase. */
   remaining = 0
   onPhase?: (p: SessionPhase) => void
+  /** Seconds of the playing phase of the current run (the round length). Set by `start`. */
+  playS: number = ROUND_S.default
 
-  start(): void {
+  /** Starts a run; `playS` is the round length, fixed for this run. */
+  start(playS: number = ROUND_S.default): void {
+    this.playS = playS
     this.enter('countdown', SESSION_CONFIG.countdownS)
   }
 
@@ -24,7 +28,7 @@ export class Session {
 
   /** Practice mode: no countdown, no results. */
   startPlaying(): void {
-    this.enter('playing', SESSION_CONFIG.playS)
+    this.enter('playing', this.playS)
   }
 
   /** Player knocked out: straight to the results screen. */
@@ -36,7 +40,7 @@ export class Session {
     if (this.phase === 'idle') return
     this.remaining = Math.max(0, this.remaining - dt)
     if (this.remaining > 0) return
-    if (this.phase === 'countdown') this.enter('playing', SESSION_CONFIG.playS)
+    if (this.phase === 'countdown') this.enter('playing', this.playS)
     else if (this.phase === 'playing') this.enter('results', SESSION_CONFIG.resultsS)
     else this.enter('idle', 0)
   }

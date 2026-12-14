@@ -3,7 +3,7 @@ import { HUD_WARN, PLAYER } from '@/config/combat'
 import { Training } from './Training'
 import { useApp } from '@/stores/app'
 import { useHud } from '@/stores/hud'
-import { useLeaderboard } from '@/stores/leaderboard'
+import { boardFor, useLeaderboard } from '@/stores/leaderboard'
 import { useWeapon } from '@/stores/weapon'
 
 /** Flat HUD meter: mono label and value over a 10 px bar. */
@@ -298,10 +298,10 @@ export function CombatHud() {
 }
 
 function Results() {
-  const { score, lastRank, player, timeLeft, health } = useHud()
+  const { score, lastRank, player, timeLeft, health, roundS } = useHud()
   const setMode = useApp((s) => s.setMode)
-  const today = useLeaderboard((s) => s.entries)
-  const top = today.slice(0, 8)
+  const entries = useLeaderboard((s) => s.entries)
+  const top = boardFor(entries, roundS).slice(0, 8) // only runs of the same length are comparable
   const lost = health <= 0
   return (
     <div className="menu-bg absolute inset-0 z-30" data-testid="results">
@@ -350,7 +350,9 @@ function Results() {
         className="panel absolute right-[7vw] top-[11vh] w-[34vw] max-w-[480px]"
       >
         <div className="flex items-center justify-between border-b border-glass-edge px-4 py-3.5">
-          <span className="font-display text-base font-bold">Today&apos;s top 8</span>
+          <span className="font-display text-base font-bold">
+            Today&apos;s top 8 · {roundS} s round
+          </span>
           <span className="k">Anonymous</span>
         </div>
         <ol className="font-mono text-base">

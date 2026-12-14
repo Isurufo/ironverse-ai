@@ -21,6 +21,8 @@ export interface Product {
   logo: string
   /** Tile background behind the logo (logos are PNG/SVG with their own shapes). */
   logoBg: string
+  /** Highlight colour for this product on the hub, rail and product page. */
+  accent: string
   purpose: string
   audience: string
   features: Feature[]
@@ -33,8 +35,8 @@ export interface Product {
 const art = `${import.meta.env.BASE_URL}art/products/`
 const shot = (file: string, caption: string): Screen => ({ src: `${art}screens/${file}`, caption })
 
-/** Features per About page: the panel cannot scroll by gesture, so long lists are paged to fit 720 p. */
-export const FEATURES_PER_PAGE = 2
+/** The products screen is laid out on this fixed stage (px) and scaled to fit the display. */
+export const PRODUCTS_STAGE = { w: 1920, h: 1080 } as const
 
 export const COMPANY = {
   name: 'FocalID Technologies (Pvt) Ltd',
@@ -60,6 +62,7 @@ export const PRODUCTS: Product[] = [
     tag: 'HR & PAYROLL',
     logo: `${art}axis-hrm.png`,
     logoBg: '#ffffff',
+    accent: '#60a5fa',
     purpose:
       'An HR and payroll hub for people, attendance, leave and Sri Lankan payroll (EPF, ETF, APIT), on web and mobile.',
     audience: 'Growing companies that have outgrown spreadsheets for HR.',
@@ -92,8 +95,11 @@ export const PRODUCTS: Product[] = [
     id: 'plonio',
     name: 'Plonio',
     tag: 'MICROFINANCE',
-    logo: `${art}plonio.svg`,
-    logoBg: 'transparent',
+    logo: `${art}plonio.png`,
+    // The logo is transparent and its navy bar is weak on a dark tile, so it sits on white like AXIS.
+    logoBg: '#ffffff',
+    // Indigo from the logo ring, lightened a little so small text on the dark screen stays readable.
+    accent: '#5b7cff',
     purpose:
       'A management system for microfinance institutions covering members, loans, collections and portfolio health.',
     audience: 'Microfinance institutions, credit co-operatives and lending societies.',
@@ -124,6 +130,7 @@ export const PRODUCTS: Product[] = [
     tag: 'FIELD SALES & CREDIT',
     logo: `${art}repdesk.png`,
     logoBg: 'transparent',
+    accent: '#5eead4',
     purpose:
       'A web platform and Android rep app for distributors. Reps record collections and orders at the shop; the owner sees cash and overdue credit on one screen.',
     audience:
@@ -156,6 +163,7 @@ export const PRODUCTS: Product[] = [
     tag: 'FIELD SERVICE',
     logo: `${art}northbeam.svg`,
     logoBg: 'transparent',
+    accent: '#22d3ee',
     purpose:
       'An operations platform for cleaning and field service companies. The office plans jobs, workers run their day on a phone, and each finished job comes back with proof.',
     audience: 'Cleaning and field service companies with crews at client sites.',

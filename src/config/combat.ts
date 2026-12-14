@@ -1,6 +1,18 @@
 /** Player health and enemy fire for Combat. Tune difficulty here only. */
 export const PLAYER = { maxHealth: 100, regenOnKill: 3 } as const
 
+/**
+ * Length of a Combat Challenge round in seconds. Staff pick one in Settings. Scores are only
+ * comparable within one length, so the leaderboard is kept per length. Difficulty ramps over the
+ * whole round, so a longer round is gentler per second but hits harder in total.
+ */
+export const ROUND_S = { choices: [30, 45, 60, 90], default: 45 } as const
+export type RoundS = (typeof ROUND_S.choices)[number]
+
+/** A stored or typed value as an allowed round length; anything else gives the default. */
+export const roundSeconds = (v: unknown): RoundS =>
+  ROUND_S.choices.find((c) => c === v) ?? ROUND_S.default
+
 /** HUD warnings: armour at or below this % turns ember and pulses; time at or below this many seconds turns gold. */
 export const HUD_WARN = { armourPct: 30, timeS: 10 } as const
 

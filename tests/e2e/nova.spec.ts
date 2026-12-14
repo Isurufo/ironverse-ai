@@ -50,7 +50,7 @@ test('NOVA keyboard suggests a question, and "Show me" opens the product', async
   await page.getByLabel('Toggle on-screen keyboard').click()
   await page.getByTestId('nova-input').fill('tell me about rep')
   await page.getByTestId('nova-question').click() // sends "tell me about repdesk"
-  await page.getByTestId('nova-show-product').click()
+  await page.getByTestId('nova-show-product-repdesk').click()
   await expect(page.getByTestId('products')).toBeVisible()
   await expect(page.getByText(/Android rep app/)).toBeVisible() // About page 1 (overview)
   await page.getByTestId('products-back').click() // product → hub, centred on RepDesk

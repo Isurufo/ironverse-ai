@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { PLAYER } from '@/config/combat'
 import { GESTURE_CONFIG } from '@/config/gestures'
-import { HEAVY_THRUST, SHIELD_RADIUS } from '@/config/visuals'
+import { AIM_RETICLE_SIZE, HEAVY_THRUST, SHIELD_RADIUS } from '@/config/visuals'
 import { audio } from '@/core/audio/audio'
 import { displayToWorld } from '@/core/tracking/coords'
 import { runtime } from '@/core/tracking/runtime'
@@ -13,6 +13,7 @@ import { createSprite, type Sprite } from '@/effects/sprite'
 import { useApp } from '@/stores/app'
 import { useHud } from '@/stores/hud'
 import { useLeaderboard } from '@/stores/leaderboard'
+import { useSettings } from '@/stores/settings'
 import { useWeapon } from '@/stores/weapon'
 import { combatGame as game } from './combatGame'
 import type { Target, TargetKind } from './types'
@@ -96,11 +97,20 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       })),
     [],
   )
-  const reticles = useMemo(() => [createRingFx(0x6beaff), createRingFx(0x6beaff)], [])
+  const reticles = useMemo(() => {
+    const sprites = [createSprite('aim-reticle.png'), createSprite('aim-reticle.png')]
+    sprites.forEach((sprite) => (sprite.mesh.renderOrder = 7))
+    return sprites
+  }, [])
   const candidates = useMemo(() => [createRingFx(0xffc247), createRingFx(0xffc247)], [])
   const locks = useMemo(() => [createRingFx(0xff4d4d), createRingFx(0xff4d4d)], [])
   const aimState = useMemo(
-    () => [0, 1].map(() => ({ candidate: null as Target | null, since: 0, locked: null as Target | null })),
+    () =>
+      [0, 1].map(() => ({
+        candidate: null as Target | null,
+        since: 0,
+        locked: null as Target | null,
+      })),
     [],
   )
   const clock = useMemo(() => ({ hudAcc: 0, results: false, lastWave: -1 }), [])
@@ -111,7 +121,11 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       if (side) {
         const target = aimState[side === 'Left' ? 0 : 1]!.locked
         return target && game.targets.includes(target)
-          ? { x: target.x, y: target.y, follow: () => (game.targets.includes(target) ? { x: target.x, y: target.y } : null) }
+          ? {
+              x: target.x,
+              y: target.y,
+              follow: () => (game.targets.includes(target) ? { x: target.x, y: target.y } : null),
+            }
           : p
       }
       const t = nearestTarget(p, aspect())
@@ -123,7 +137,9 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       onPhase: (p) => {
         if (p === 'results') {
           const { player } = useHud.getState()
-          const { rank } = useLeaderboard.getState().add(player, game.scoring.score)
+          const { rank } = useLeaderboard
+            .getState()
+            .add(player, game.scoring.score, game.session.playS)
           useHud.setState({ lastRank: rank })
         } else if (p === 'idle') {
           useApp.getState().setMode('menu')
@@ -194,9 +210,11 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       game.practice = true
       game.session.startPlaying()
     } else {
+      const roundS = useSettings.getState().roundS // read once: it is fixed for this run
       useHud.setState({
         player: useApp.getState().nextPlayer(),
         lastRank: null,
+        roundS,
         score: 0,
         combo: 0,
         multiplier: 1,
@@ -205,7 +223,7 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
         phase: 'countdown',
         timeLeft: 3,
       })
-      game.session.start()
+      game.session.start(roundS)
     }
     return () => {
       fx.aimAssist = null
@@ -306,7 +324,8 @@ export function CombatScene({ practice = false }: { practice?: boolean }) {
       const active = rep.phase === 'READY' || rep.phase === 'CHARGING'
       const state = aimState[i]!
       const [rx, ry] = displayToWorld(rep.aim.x, rep.aim.y, a)
-      reticles[i]!.set(rx, ry, 0.035, active ? 0.5 : 1)
+      if (active) reticles[i]!.set(rx, ry, AIM_RETICLE_SIZE, 0, 0)
+      else reticles[i]!.mesh.visible = false
       if (!active) {
         state.candidate = null
         state.locked = null

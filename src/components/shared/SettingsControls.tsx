@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ROUND_S, roundSeconds } from '@/config/combat'
 import { GESTURE_CONFIG } from '@/config/gestures'
 import { GEMINI_VOICES, geminiVoice } from '@/config/voice'
 import { openLive, type LiveSession } from '@/core/assistant/live'
@@ -28,11 +29,12 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
 )
 
 /** The three groups. The Settings page shows one per tab; the F2 panel shows all. */
-export type SettingsTab = 'camera' | 'sound' | 'display'
+export type SettingsTab = 'camera' | 'sound' | 'display' | 'game'
 export const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; hint: string }> = [
   { id: 'camera', label: 'Camera and hands', hint: 'Camera, mirror, sensitivity' },
   { id: 'sound', label: 'Sound and NOVA', hint: 'Volume, mic, voice' },
   { id: 'display', label: 'Display', hint: 'Graphics, screen shake' },
+  { id: 'game', label: 'Game', hint: 'Round length' },
 ]
 
 const Toggle = ({
@@ -47,6 +49,7 @@ const Toggle = ({
   <input
     type="checkbox"
     className="sw"
+    data-gesture-target
     data-testid={testId}
     checked={checked}
     onChange={(e) => onChange(e.target.checked)}
@@ -69,12 +72,15 @@ export function SettingsControls({ className, only }: { className?: string; only
   const [previewFailed, setPreviewFailed] = useState(false)
   const [cams, setCams] = useState<MediaDeviceInfo[]>([])
 
-  useEffect(() => () => {
-    const current = preview.current
-    preview.current = null
-    current?.stop()
-    setPreviewing(false)
-  }, [s.voiceName, s.voiceOn, only])
+  useEffect(
+    () => () => {
+      const current = preview.current
+      preview.current = null
+      current?.stop()
+      setPreviewing(false)
+    },
+    [s.voiceName, s.voiceOn, only],
+  )
 
   const testVoice = async () => {
     if (preview.current) {
@@ -84,20 +90,23 @@ export function SettingsControls({ className, only }: { className?: string; only
     setPreviewing(true)
     setPreviewFailed(false)
     try {
-      const session = openLive({
-        onUser: () => undefined,
-        onNova: () => undefined,
-        onTurnEnd: () => undefined,
-        onSpeaking: () => undefined,
-        onMicrophone: () => undefined,
-        onActivity: () => undefined,
-        onEnd: (why) => {
-          if (preview.current !== session) return
-          preview.current = null
-          setPreviewing(false)
-          setPreviewFailed(why === 'error')
+      const session = openLive(
+        {
+          onUser: () => undefined,
+          onNova: () => undefined,
+          onTurnEnd: () => undefined,
+          onSpeaking: () => undefined,
+          onMicrophone: () => undefined,
+          onActivity: () => undefined,
+          onEnd: (why) => {
+            if (preview.current !== session) return
+            preview.current = null
+            setPreviewing(false)
+            setPreviewFailed(why === 'error')
+          },
         },
-      }, { voiceName: geminiVoice(s.voiceName), volume: s.volume })
+        { voiceName: geminiVoice(s.voiceName), volume: s.volume },
+      )
       preview.current = session
       await session.ready
       if (preview.current === session) session.sendText(`Say exactly this greeting: ${GREETING}`)
@@ -121,6 +130,7 @@ export function SettingsControls({ className, only }: { className?: string; only
           <Row label="CAMERA">
             <select
               className={SELECT}
+              data-gesture-target
               value={s.cameraDeviceId ?? ''}
               onChange={(e) => s.set({ cameraDeviceId: e.target.value || null })}
             >
@@ -152,6 +162,7 @@ export function SettingsControls({ className, only }: { className?: string; only
             <input
               type="range"
               className={RANGE}
+              data-gesture-target
               min={0.5}
               max={1.6}
               step={0.1}
@@ -177,6 +188,7 @@ export function SettingsControls({ className, only }: { className?: string; only
             <input
               type="range"
               className={RANGE}
+              data-gesture-target
               min={0}
               max={1}
               step={0.05}
@@ -197,31 +209,39 @@ export function SettingsControls({ className, only }: { className?: string; only
           {s.voiceOn && (
             <>
               <Row label="GEMINI VOICE">
-                  <span className="flex items-center gap-2">
-                    <select
-                      className={SELECT}
-                      data-testid="gemini-voice"
-                      value={s.voiceName}
-                      onChange={(e) => s.set({ voiceName: e.target.value })}
-                    >
-                      {GEMINI_VOICES.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      className="k h-11 rounded-xl border border-arc/50 bg-arc/10 px-4 text-[#a5f3fc] hover:bg-arc/25"
-                      data-testid="gemini-voice-test"
-                      onClick={() => void testVoice()}
-                    >
-                      {previewing ? 'STOP' : 'TEST'}
-                    </button>
-                  </span>
+                <span className="flex items-center gap-2">
+                  <select
+                    className={SELECT}
+                    data-gesture-target
+                    data-testid="gemini-voice"
+                    value={s.voiceName}
+                    onChange={(e) => s.set({ voiceName: e.target.value })}
+                  >
+                    {GEMINI_VOICES.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="k h-11 rounded-xl border border-arc/50 bg-arc/10 px-4 text-[#a5f3fc] hover:bg-arc/25"
+                    data-gesture-target
+                    data-testid="gemini-voice-test"
+                    onClick={() => void testVoice()}
+                  >
+                    {previewing ? 'STOP' : 'TEST'}
+                  </button>
+                </span>
               </Row>
-              <p className="text-sm text-label">The selected voice applies to the next conversation.</p>
-              {previewFailed && <p role="status" className="text-sm text-gold">Voice preview is unavailable. Check the connection and try again.</p>}
+              <p className="text-sm text-label">
+                The selected voice applies to the next conversation.
+              </p>
+              {previewFailed && (
+                <p role="status" className="text-sm text-gold">
+                  Voice preview is unavailable. Check the connection and try again.
+                </p>
+              )}
               <Row label="VOICE ONLY (HIDE TEXT)">
                 <Toggle
                   testId="voice-only-toggle"
@@ -239,6 +259,7 @@ export function SettingsControls({ className, only }: { className?: string; only
           <Row label="GRAPHICS">
             <select
               className={SELECT}
+              data-gesture-target
               value={s.quality}
               onChange={(e) => s.set({ quality: e.target.value as Quality })}
             >
@@ -250,6 +271,30 @@ export function SettingsControls({ className, only }: { className?: string; only
           <Row label="SCREEN SHAKE">
             <Toggle checked={s.screenShake} onChange={(screenShake) => s.set({ screenShake })} />
           </Row>
+        </Group>
+      )}
+
+      {show('game') && (
+        <Group title="Game">
+          <Row label="COMBAT ROUND LENGTH">
+            <select
+              className={SELECT}
+              data-gesture-target
+              data-testid="round-length"
+              value={s.roundS}
+              onChange={(e) => s.set({ roundS: roundSeconds(+e.target.value) })}
+            >
+              {ROUND_S.choices.map((c) => (
+                <option key={c} value={c}>
+                  {c} s{c === ROUND_S.default ? ' (default)' : ''}
+                </option>
+              ))}
+            </select>
+          </Row>
+          <p className="mt-2 text-base text-label">
+            Each length has its own leaderboard, because scores are only fair to compare within one
+            length. Applies from the next round.
+          </p>
         </Group>
       )}
     </div>

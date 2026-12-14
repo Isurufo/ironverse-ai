@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { novaStatus } from '@/core/assistant/client'
 import { LIVE } from '@/config/voice'
-import { completeWord, mentionedProduct, suggest } from '@/core/assistant/suggest'
+import { completeWord, mentionedProducts, suggest } from '@/core/assistant/suggest'
 import type { MicProblem } from '@/core/assistant/live'
 import { useApp } from '@/stores/app'
 import { useAssistant, type NovaMsg } from '@/stores/assistant'
@@ -124,8 +124,9 @@ function Bubble({
         {m.text}
       </div>
     )
-  const product =
-    !m.offTopic && m.id > 0 && (m.voiced || n >= m.text.length) ? mentionedProduct(m.text) : null
+  const products =
+    !m.offTopic && m.id > 0 && (m.voiced || n >= m.text.length) ? mentionedProducts(m.text) : []
+  const compactProducts = products.length > 1
   return (
     <div className="flex max-w-[92%] items-start gap-3 self-start">
       <Avatar />
@@ -152,30 +153,40 @@ function Bubble({
             </>
           )}
         </div>
-        {product && (
-          <div className="flex items-center gap-3 rounded-2xl border border-arc/30 bg-[linear-gradient(180deg,rgba(34,211,238,0.08),rgba(6,9,13,0.4))] p-3">
-            <img
-              src={product.logo}
-              alt=""
-              style={{ background: product.logoBg }}
-              className="h-12 w-12 rounded-xl object-contain p-1"
-              draggable={false}
-            />
-            <div className="min-w-0 flex-grow">
-              <div className="text-lg font-bold">{product.name}</div>
-              <div className="truncate text-sm text-label">{product.tag}</div>
-            </div>
-            <button
-              data-gesture-target
-              data-testid="nova-show-product"
-              className="nova-btn !border-white !bg-[linear-gradient(180deg,#fff,#d9e4ea)] !text-void"
-              onClick={() => {
-                useAssistant.getState().setOpen(false)
-                useApp.getState().showProduct(product.id)
-              }}
-            >
-              Show me
-            </button>
+        {products.length > 0 && (
+          <div className={compactProducts ? 'grid grid-cols-2 gap-2' : 'flex flex-col'}>
+            {products.map((product) => (
+              <div
+                key={product.id}
+                data-testid="nova-product-card"
+                className={`flex min-w-0 items-center rounded-2xl border border-arc/30 bg-[linear-gradient(180deg,rgba(34,211,238,0.08),rgba(6,9,13,0.4))] ${compactProducts ? 'gap-2 p-2' : 'gap-3 p-3'}`}
+              >
+                <img
+                  src={product.logo}
+                  alt=""
+                  style={{ background: product.logoBg }}
+                  className={`${compactProducts ? 'h-10 w-10' : 'h-12 w-12'} flex-none rounded-xl object-contain p-1`}
+                  draggable={false}
+                />
+                <div className="min-w-0 flex-grow">
+                  <div className={`${compactProducts ? 'text-base' : 'text-lg'} truncate font-bold`}>
+                    {product.name}
+                  </div>
+                  <div className="truncate text-xs text-label">{product.tag}</div>
+                </div>
+                <button
+                  data-gesture-target
+                  data-testid={`nova-show-product-${product.id}`}
+                  className={`nova-btn !border-white !bg-[linear-gradient(180deg,#fff,#d9e4ea)] !text-void ${compactProducts ? '!min-h-10 !px-2 !text-sm' : ''}`}
+                  onClick={() => {
+                    useAssistant.getState().setOpen(false)
+                    useApp.getState().showProduct(product.id)
+                  }}
+                >
+                  Show me
+                </button>
+              </div>
+            ))}
           </div>
         )}
         <div ref={end} />

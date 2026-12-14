@@ -5,7 +5,7 @@
 - Tracking: mirroring, side assignment, One-Euro smoothing (frame-rate independent), velocity, finger extension, palm orientation, pinch, loss grace, spectator size gate.
 - Gestures: pose hysteresis/confirm, swipe, repulsor, energy ball, shield (energy drain/recharge), shockwave, priority + fuzz invariant test.
 - Visuals: plasma orb, rings, arcs, GPU particles, shield hex shader + ripples, shockwave, bloom, quality presets, shake toggle, procedural audio.
-- Modes: menu (hand cursor dwell/pinch + keyboard), Free Play, Combat (45 s, combo, hazards, shield defense, daily leaderboard, results, auto-return), AI Lab, operator panel (F2), attract mode, auto-reset, camera-loss recovery, WebGL error boundary.
+- Modes: menu (hand cursor dwell/pinch + keyboard), Free Play, Combat (round length 30/45/60/90 s set by staff in Settings, default 45; combo, hazards, shield defense, daily leaderboard per length, results, auto-return), AI Lab, operator panel (F2), attract mode, auto-reset, camera-loss recovery, WebGL error boundary.
 - Hologram manipulation (Free Play): pinch grabs, hand moves, twist rotates, two pinching hands resize/rotate (`powers/hologram`). Pure logic + tests; engine untouched. Two-hand pinch resizing is only exercised with synthetic data.
 - No-camera fallback card offers mouse-driven simulated hands.
 - Latest readiness run passed lint, type checking, the production build, 101 unit tests, and 29 Playwright tests. The offline smoke test loaded MediaPipe without requests leaving localhost.

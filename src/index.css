@@ -515,199 +515,1048 @@ input[type='checkbox'].sw:focus-visible {
 .holo .pbtn[aria-pressed='true'] small {
   color: #52525b;
 }
-/* Hub controls over the podium (design: "Products · stage"). */
-.stage-pill {
+/* ---- Products: "Orbit command". Drawn on a fixed stage (PRODUCTS_STAGE, 1920x1080) that
+   ProductsScreen scales to fit with --ps. Hub = product nodes orbiting a HUD console; product page =
+   rail + screenshot frame + feature stepper + dossier. Dwell bars follow --dwell (set by the gesture
+   cursor). No backdrop-filter; looping animations use transform or steps() to stay light. ---- */
+@property --po-n {
+  syntax: '<integer>';
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes po-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes po-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes po-tick {
+  from {
+    --po-n: 0;
+  }
+  to {
+    --po-n: var(--to);
+  }
+}
+@keyframes po-travel {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes po-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes po-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes po-shim {
+  0% {
+    transform: translateX(-130%);
+  }
+  55%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+.po {
+  background: radial-gradient(ellipse 80% 70% at 50% 48%, #0a1a1e 0%, #05090b 70%);
+}
+:where(.po button) {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.po-stage {
   position: absolute;
   left: 50%;
-  bottom: 9vh;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.5rem;
-  border-radius: 999px;
-  background: rgba(12, 12, 14, 0.92);
-  border: 1px solid rgba(103, 232, 249, 0.55);
-  box-shadow: 0 0 30px -4px rgba(34, 211, 238, 0.55);
-  white-space: nowrap;
+  top: 50%;
+  translate: -50% -50%;
+  scale: var(--ps, 1);
+  transform-origin: 50% 50%;
 }
-.stage-pill img {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  object-fit: contain;
-  padding: 0.3rem;
-  box-sizing: border-box;
-}
-.stage-pill b {
-  font-size: 1.4rem;
-}
-.stage-pill .sep {
-  width: 1px;
-  height: 1.75rem;
-  background: #3f3f46;
-}
-.stage-pill .count {
-  font-size: 1.15rem;
-  color: #d4d4d8;
-}
-.stage-btn {
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 0.85rem;
-  border: 1px solid #3f3f46;
-  background:
-    linear-gradient(rgba(34, 211, 238, 0.35), rgba(34, 211, 238, 0.35)) 0 100% /
-      calc(var(--dwell, 0) * 100%) 100% no-repeat,
-    #18181b;
-  color: var(--ink);
-  cursor: pointer;
-}
-.stage-arrow {
+.po-layer,
+.po-sv {
   position: absolute;
-  top: 42vh;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 50%;
-  border: 1px solid rgba(250, 250, 250, 0.25);
-  background:
-    linear-gradient(rgba(34, 211, 238, 0.35), rgba(34, 211, 238, 0.35)) 0 100% / 100%
-      calc(var(--dwell, 0) * 100%) no-repeat,
-    rgba(24, 24, 27, 0.75);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 0 24px -6px rgba(34, 211, 238, 0.6);
-  cursor: pointer;
+  inset: 0;
 }
-.stage-btn:hover,
-.stage-btn[data-hover],
-.stage-arrow:hover,
-.stage-arrow[data-hover] {
-  border-color: var(--blue);
-}
-.stage-dots {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 3vh;
-  display: flex;
-  justify-content: center;
-  gap: 0.5rem;
+.po-sv {
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
-.stage-dots i {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 999px;
-  background: #3f3f46;
-  transition: width 0.3s;
+.po-rise {
+  animation: po-rise 0.5s both;
 }
-.stage-dots i[data-on] {
-  width: 1.8rem;
-  background: var(--blue);
+.po-k {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7fb4c0;
 }
-.holo-hit {
+.po-k.gold,
+.po-meta .po-k {
+  color: var(--color-gold);
+}
+
+/* Chamfered frame: the outer layer is the edge colour, the inner one (.in) the fill. */
+.po-hud {
+  position: relative;
+  background: rgba(34, 211, 238, 0.4);
+  clip-path: polygon(
+    26px 0,
+    100% 0,
+    100% calc(100% - 26px),
+    calc(100% - 26px) 100%,
+    0 100%,
+    0 26px
+  );
+}
+.po-hud > .in {
+  position: absolute;
+  inset: 1.5px;
+  clip-path: polygon(
+    25px 0,
+    100% 0,
+    100% calc(100% - 25px),
+    calc(100% - 25px) 100%,
+    0 100%,
+    0 25px
+  );
+  background: linear-gradient(180deg, rgba(12, 26, 30, 0.96), rgba(7, 13, 15, 0.97));
+}
+
+/* Dwell bar inside any gesture target (the target must be position: relative). */
+.po-dw {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  width: calc(var(--dwell, 0) * 100%);
+  background: var(--acc, #22d3ee);
+  box-shadow: 0 0 14px var(--acc, #22d3ee);
+  pointer-events: none;
+}
+
+/* ---- header ---- */
+.po-head {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  top: 30px;
+  height: 104px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.po-head h1 {
+  margin: 8px 0 0;
+  font-size: 58px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.po-hbs {
+  display: flex;
+  gap: 16px;
+}
+.po-hb {
+  position: relative;
+  overflow: hidden;
+  height: 72px;
+  padding: 0 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 24px;
+  color: #e4f6fa;
+  background: linear-gradient(180deg, #10262b, #0a1519);
+  clip-path: polygon(
+    16px 0,
+    100% 0,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    0 100%,
+    0 16px
+  );
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.3);
+}
+.po-hb svg {
+  width: 26px;
+  height: 26px;
+}
+.po-hb:hover,
+.po-hb[data-hover],
+.po-hb:focus-visible {
+  outline: none;
+  background: linear-gradient(180deg, #16363d, #0d1d22);
+  box-shadow: inset 0 0 0 2px var(--color-arc);
+}
+
+/* ---- hub ---- */
+.rg {
+  fill: none;
+  stroke: rgba(34, 211, 238, 0.2);
+  stroke-width: 1.5;
+}
+.rgd {
+  fill: none;
+  stroke: rgba(34, 211, 238, 0.35);
+  stroke-width: 2;
+  stroke-dasharray: 3 14;
+  animation: po-dash 3s steps(17) infinite;
+}
+.po-sv .cross {
+  stroke: rgba(34, 211, 238, 0.1);
+  stroke-width: 1;
+}
+.po-sweepw {
+  position: absolute;
+  left: 260px;
+  top: 170px;
+  width: 1400px;
+  height: 700px;
+  display: grid;
+  place-items: center;
+  transform: scaleY(0.5);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.po-sweep {
+  width: 1400px;
+  height: 1400px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(34, 211, 238, 0) 0 280deg,
+    rgba(34, 211, 238, 0.2) 358deg,
+    rgba(34, 211, 238, 0) 360deg
+  );
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  /* A big layer: steps() re-composites it ~10 times a second instead of every frame. */
+  animation: po-spin 9s steps(90) infinite;
+}
+.po-bm {
+  fill: none;
+  stroke: rgba(34, 211, 238, 0.28);
+  stroke-width: 2;
+  stroke-dasharray: 5 9;
+  animation: po-dash 1.1s steps(14) infinite;
+}
+.po-bm.on {
+  stroke: var(--acc);
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 7px var(--acc));
+}
+.po-pulse {
   position: absolute;
   left: 0;
   top: 0;
-  width: 0;
-  height: 0;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 18px 6px var(--acc);
+  offset-rotate: 0deg;
+  animation: po-travel 2.2s linear infinite;
 }
-.holo-hit:focus-visible {
-  outline: 2px solid var(--orange);
-}
-.holo-panel {
+.po-node {
   position: absolute;
-  /* Above the invisible .holo-hit buttons (z 10): their boxes reach under the panel and would steal its clicks. */
-  z-index: 11;
-  right: 2.5vw;
-  top: 14vh;
-  /* Low enough to use the space the NOVA orb would take: the orb hides while a side panel is open. */
-  bottom: 4vh;
-  width: 37vw;
+  display: block;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.po-node:hover,
+.po-node.hot {
+  transform: scale(1.07);
+}
+.po-node:focus-visible {
+  outline: none;
+}
+.po-node .nring {
+  position: absolute;
+  inset: 0;
+  width: 220px;
+  height: 220px;
+}
+.po-node .nring circle {
+  fill: none;
+  stroke-width: 5;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+}
+.po-node .base {
+  stroke: rgba(34, 211, 238, 0.28);
+}
+.po-node.hot .base {
+  stroke: var(--acc);
+  opacity: 0.7;
+}
+.po-node .prog {
+  stroke: var(--acc);
+  stroke-linecap: round;
+  stroke-dasharray: 641;
+  stroke-dashoffset: calc(641 * (1 - var(--dwell, 0)));
+  filter: drop-shadow(0 0 6px var(--acc));
+}
+.po-node .nbg {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #16343a, #0a1417 70%);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.3);
+}
+.po-node .norb {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  animation: po-spin 9s linear infinite;
+}
+.po-node .norb i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 12px var(--acc);
+}
+.po-node .nlogo {
+  position: absolute;
+  left: 50px;
+  top: 50px;
+  width: 120px;
+  height: 120px;
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.po-node .nlogo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.po-node .nlabel {
+  position: absolute;
+  left: -70px;
+  top: 234px;
+  width: 360px;
+  text-align: center;
+}
+.po-node .nlabel b {
+  display: block;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.po-node .nlabel em {
+  display: block;
+  margin-top: 6px;
+  font: 500 18px var(--font-mono);
+  font-style: normal;
+  letter-spacing: 0.16em;
+  color: var(--acc);
+}
+.po-console {
+  position: absolute;
+  left: 680px;
+  top: 316px;
+  width: 560px;
+  height: 408px;
+}
+.po-console .cname {
+  margin-top: 10px;
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.po-console .ctg {
+  margin-top: 8px;
+  font: 700 19px var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--acc);
+}
+.po-console .csh {
+  margin: 14px 0 0;
+  font-size: 24px;
+  line-height: 1.45;
+  color: #cbd5d9;
+}
+.po-open {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  bottom: 28px;
+  height: 76px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 800;
+  font-size: 26px;
+  background: var(--acc);
+  color: #05090b;
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+.po-open:hover,
+.po-open[data-hover],
+.po-open:focus-visible {
+  outline: none;
+  filter: brightness(1.12);
+}
+.po-open .po-dw {
+  background: #05090b;
+  box-shadow: none;
+}
+.po-facts {
+  position: absolute;
+  left: 64px;
+  /* Leaves the corner free for the NOVA orb. */
+  right: 220px;
+  bottom: 26px;
+  height: 84px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.po-fact {
+  height: 84px;
+}
+.po-fact > .in {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 30px;
+  font-size: 23px;
+  color: #cbd5d9;
+}
+.po-fact .num {
+  display: flex;
+  align-items: baseline;
+  font: 700 44px/1 var(--font-tech);
+  color: var(--color-arc);
+}
+.po-tick {
+  --po-n: var(--to);
+  animation: po-tick 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  counter-reset: po-n var(--po-n);
+}
+.po-tick::before {
+  content: counter(po-n);
+}
+
+/* ---- product page ---- */
+.po-railw {
+  position: absolute;
+  left: 64px;
+  top: 160px;
+  width: 280px;
+}
+.po-rail {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 280px;
+  height: 120px;
+  padding: 0 20px;
+  margin-bottom: 14px;
+  background: #0a1417;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  clip-path: polygon(
+    18px 0,
+    100% 0,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    0 100%,
+    0 18px
+  );
+  opacity: 0.75;
+  transition:
+    opacity 0.3s,
+    box-shadow 0.3s;
+}
+.po-rail.back {
+  height: 76px;
+  opacity: 1;
+  font-size: 24px;
+  color: var(--color-arc);
+}
+.po-rail:hover,
+.po-rail[data-hover],
+.po-rail:focus-visible {
+  outline: none;
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--acc, var(--color-arc));
+}
+.po-rail .rl {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.po-rail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.po-rail b {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.po-rail.back b {
+  font-size: 24px;
+  color: #fafafa;
+}
+.po-rail em {
+  display: block;
+  margin-bottom: 4px;
+  font: 700 17px var(--font-mono);
+  font-style: normal;
+  color: #7fb4c0;
+}
+.po-rail.on {
+  opacity: 1;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), #0a1417 80%);
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.po-rail.on em {
+  color: var(--acc);
+}
+
+.po-main {
+  position: absolute;
+  left: 380px;
+  top: 160px;
+  width: 850px;
+}
+.po-frame {
+  position: relative;
+  height: 472px;
+  padding: 12px;
+  box-sizing: border-box;
+  background: #070d0f;
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.25);
+}
+.po-frame .img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0c1416;
+}
+.po-frame img.big {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  display: block;
+}
+.po-frame .scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 4px);
+  pointer-events: none;
+}
+.po-frame .sweepbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 120px;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.16), transparent);
+  animation: po-scan 4s linear infinite;
+  pointer-events: none;
+}
+.po-frame .c {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 0 solid var(--acc);
+}
+.po-frame .c.tl {
+  left: -2px;
+  top: -2px;
+  border-top-width: 4px;
+  border-left-width: 4px;
+}
+.po-frame .c.tr {
+  right: -2px;
+  top: -2px;
+  border-top-width: 4px;
+  border-right-width: 4px;
+}
+.po-frame .c.bl {
+  left: -2px;
+  bottom: -2px;
+  border-bottom-width: 4px;
+  border-left-width: 4px;
+}
+.po-frame .c.br {
+  right: -2px;
+  bottom: -2px;
+  border-bottom-width: 4px;
+  border-right-width: 4px;
+}
+.po-frame .tagl {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  padding: 6px 14px;
+  background: rgba(5, 9, 11, 0.85);
+  font: 700 18px var(--font-mono);
+  letter-spacing: 0.14em;
+  color: var(--acc);
+}
+.po-frame .chips {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  gap: 10px;
+}
+.po-frame .stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--acc) 20%, transparent), transparent 60%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 60px, rgba(255, 255, 255, 0.05) 60px 61px);
+}
+.po-frame .stage img {
+  width: 210px;
+  height: 210px;
+  border-radius: 48px;
+  box-shadow: 0 0 90px -10px var(--acc);
+}
+.po-chip {
+  position: relative;
+  overflow: hidden;
+  height: 60px;
+  padding: 0 26px;
+  font-weight: 700;
+  font-size: 22px;
+  color: #d4d4d8;
+  background: rgba(5, 9, 11, 0.9);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+.po-chip:hover,
+.po-chip[data-hover],
+.po-chip:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.po-chip.on {
+  background: var(--acc);
+  color: #05090b;
+}
+.po-chip.on .po-dw {
+  background: #05090b;
+  box-shadow: none;
+}
+.po-cap {
+  margin: 14px 0 0;
+  height: 32px;
+  font-size: 23px;
+  line-height: 1.35;
+  color: #9fb7bd;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.po-stp {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 22px;
+  padding: 0 12px;
+  /* Room for a circle (72) + gap + three label lines; the frame above gives the extra back. */
+  height: 154px;
+}
+.po-stp::before {
+  content: '';
+  position: absolute;
+  left: 87px;
+  right: 87px;
+  top: 35px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.po-stp .fill {
+  position: absolute;
+  left: 87px;
+  top: 35px;
+  height: 3px;
+  background: var(--acc);
+  box-shadow: 0 0 10px var(--acc);
+  transition: width 0.5s;
+}
+.po-sn {
+  position: relative;
+  width: 150px;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  border: 1px solid rgba(34, 211, 238, 0.38);
-  border-radius: 1.4rem;
-  box-shadow:
-    0 30px 80px -30px #000,
-    0 0 60px -26px rgba(34, 211, 238, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  /* No backdrop-filter: blurring the live canvas behind it costs a full re-blur every frame. */
-  background: linear-gradient(180deg, rgba(8, 24, 34, 0.95), rgba(5, 14, 21, 0.96));
-  animation: holo-print 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
 }
-.holo-panel--center {
-  left: 50%;
-  right: auto;
-  width: min(48vw, 52rem);
-  transform: translateX(-50%);
-  top: 13vh;
-  bottom: 12vh;
+.po-sn b {
+  position: relative;
+  overflow: hidden;
+  /* Never shrink: a three-line label would otherwise squash the circle into an ellipse. */
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 26px var(--font-tech);
+  background: #0a1417;
+  color: #d4d4d8;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+  transition:
+    background 0.3s,
+    color 0.3s,
+    box-shadow 0.3s;
 }
-/* The product panel has its own "Ask NOVA" tab and covers the orb's corner. */
-body:has(.holo-panel:not(.holo-panel--center)) [data-testid='nova-orb'] {
+.po-sn span {
+  font-size: 20px;
+  line-height: 1.2;
+  color: #9fb7bd;
+}
+.po-sn:hover b,
+.po-sn[data-hover] b,
+.po-sn:focus-visible b {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.po-sn.done b {
+  color: var(--acc);
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.po-sn.on b {
+  background: var(--acc);
+  color: #05090b;
+  box-shadow: 0 0 30px var(--acc);
+}
+.po-sn.on b .po-dw {
+  background: #05090b;
+  box-shadow: none;
+}
+.po-sn.on span {
+  color: #fafafa;
+}
+.po-fp {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+  margin-top: 14px;
+  height: 168px;
+  overflow: hidden;
+  padding: 18px 26px;
+  box-sizing: border-box;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.1), transparent);
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.po-fp .bn {
+  font: 900 64px/1 var(--font-tech);
+  color: var(--acc);
+}
+.po-fp .t {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.po-fp p {
+  margin: 8px 0 0;
+  font-size: 28px;
+  line-height: 1.4;
+  color: #cbd5d9;
+}
+
+.po-dossier {
+  position: absolute;
+  left: 1266px;
+  top: 160px;
+  width: 590px;
+  height: 860px;
+}
+.po-dossier > .in {
+  display: flex;
+  flex-direction: column;
+}
+.po-dhead {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.po-dhead .logo {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  border-radius: 30px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.po-dhead .logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.po-dhead h2 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.po-dhead .tag {
+  margin-top: 8px;
+  font: 700 19px var(--font-mono);
+  letter-spacing: 0.16em;
+  color: var(--acc);
+}
+.po-dhead .url {
+  margin-top: 4px;
+  font: 500 20px var(--font-mono);
+  color: #9fb7bd;
+  overflow-wrap: anywhere;
+}
+.po-purpose {
+  margin: 22px 0 0;
+  font-size: 26px;
+  line-height: 1.45;
+}
+.po-meta {
+  margin: 16px 0 0;
+  font-size: 22px;
+  line-height: 1.4;
+  color: #9fb7bd;
+}
+.po-meta .po-k {
+  margin-right: 10px;
+}
+.po-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.po-btn {
+  position: relative;
+  overflow: hidden;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-weight: 800;
+  font-size: 26px;
+  clip-path: polygon(
+    14px 0,
+    100% 0,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    0 100%,
+    0 14px
+  );
+}
+.po-btn svg {
+  width: 28px;
+  height: 28px;
+}
+.po-btn:hover,
+.po-btn[data-hover],
+.po-btn:focus-visible {
+  outline: none;
+  filter: brightness(1.14);
+}
+.po-btn.pri {
+  background: var(--color-arc);
+  color: #05090b;
+}
+.po-btn.pri .po-dw {
+  background: #05090b;
+  box-shadow: none;
+}
+.po-btn.nova {
+  background: linear-gradient(180deg, #1f1a0a, #120f06);
+  color: var(--color-gold);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 191, 36, 0.55);
+}
+.po-btn.nova .po-dw {
+  background: var(--color-gold);
+}
+.po-btn.nova::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(251, 191, 36, 0.35) 50%, transparent 65%);
+  animation: po-shim 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.po-dfacts {
+  margin-top: 24px;
+  padding-top: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.po-dfacts .n {
+  font: 700 32px/1 var(--font-tech);
+  color: var(--color-arc);
+}
+.po-dfacts .l {
+  margin-top: 6px;
+  font-size: 20px;
+  line-height: 1.25;
+  color: #9fb7bd;
+}
+
+/* Demo: the existing demos (.pbtn / .card) are sized for a panel, so zoom them up for the stage. */
+.po-demo-frame {
+  position: absolute;
+  left: 380px;
+  top: 160px;
+  width: 850px;
+  height: 876px;
+}
+.po-demo {
+  position: absolute;
+  inset: 0;
+  padding: 28px 32px;
+  overflow: hidden;
+}
+.po-demo > * {
+  zoom: 1.3;
+}
+
+/* ---- contact ---- */
+.po-contact {
+  position: absolute;
+  left: 360px;
+  top: 160px;
+  width: 1200px;
+  height: 840px;
+}
+.po-contact h2 {
+  margin: 10px 0 0;
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.po-contact .lead {
+  margin: 12px 0 28px;
+  font-size: 28px;
+  color: #9fb7bd;
+}
+.po-contact .cols {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 44px;
+  align-items: start;
+}
+.po-contact .cols img {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+}
+.po-contact dl {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.po-contact .row {
+  margin: 0;
+  padding: 12px 22px;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.po-contact .row dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+.po-contact .office {
+  font-size: 22px;
+  font-weight: 600;
+}
+.po-contact dt.po-k {
+  margin-top: 6px;
+}
+.po-hint {
+  position: absolute;
+  left: 64px;
+  top: 820px;
+  width: 280px;
+  margin: 0;
+  font: 500 18px/1.5 var(--font-mono);
+  color: #7fb4c0;
+}
+/* The dossier has its own "Ask NOVA" and covers the orb's corner. */
+body:has(.po-dossier) [data-testid='nova-orb'] {
   display: none;
 }
-@keyframes holo-print {
-  from {
-    clip-path: inset(0 0 100% 0);
-    filter: brightness(2.2);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-    filter: none;
-  }
-}
-.holo-caption {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 3vh;
-  text-align: center;
-  pointer-events: none;
-  text-shadow:
-    0 0 6px #09090b,
-    0 0 14px #09090b;
-  transition: right 0.5s;
-}
-.holo-caption--side {
-  right: 41vw;
-}
-.holo-caption--hub {
-  bottom: calc(9vh + 5rem);
-}
-.holo-caption b {
-  display: block;
-  font: 700 1.6rem var(--font-display);
-}
-.holo-caption span {
-  display: block;
-  font-size: 1.35rem;
-  color: var(--muted);
-}
-.holo-caption i {
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--orange);
-}
-.holo-caption small {
-  display: block;
-  margin-top: 0.4rem;
-  font-size: 1rem;
-  color: var(--muted);
-  opacity: 0.8;
-}
 @media (prefers-reduced-motion: reduce) {
-  .holo-panel {
-    animation: none;
+  .po *,
+  .po *::before,
+  .po *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 

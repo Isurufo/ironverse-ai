@@ -36,8 +36,7 @@ test('NOVA keyboard types and products button asks about the product', async ({ 
   await page.getByLabel('Close assistant').click()
 
   await page.keyboard.press('4')
-  await page.getByTestId('product-repdesk').click() // bring forward
-  await page.getByTestId('product-repdesk').click() // open
+  await page.getByTestId('product-repdesk').click()
   await page.getByTestId('ask-nova').click()
   await expect(page.getByTestId('nova-log')).toContainText('RepDesk')
 })
@@ -53,8 +52,8 @@ test('NOVA keyboard suggests a question, and "Show me" opens the product', async
   await page.getByTestId('nova-show-product-repdesk').click()
   await expect(page.getByTestId('products')).toBeVisible()
   await expect(page.getByText(/Android rep app/)).toBeVisible() // About page 1 (overview)
-  await page.getByTestId('products-back').click() // product → hub, centred on RepDesk
-  await expect(page.getByLabel('Open RepDesk')).toBeVisible()
+  await page.getByTestId('products-back').click() // product → hub, on RepDesk
+  await expect(page.getByTestId('hub-console')).toContainText('RepDesk')
 })
 
 test('NOVA mic: a failed Gemini token gives a friendly message and typing still works', async ({

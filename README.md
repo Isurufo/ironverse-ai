@@ -9,6 +9,36 @@ npm run build && npm run preview   # http://localhost:4173
 ```
 Dev: `npm run dev`. Verification: `npm run lint`, `npm run typecheck`, `npm test`, and `npm run test:e2e`. Install the Playwright browser once with `npx playwright install chromium` before running browser tests.
 
+## Run with Docker
+
+Install Docker Desktop and make sure it is running. On a new machine, clone the `dev` branch:
+
+```powershell
+git clone --branch dev https://github.com/Isurufo/ironverse-ai.git
+cd ironverse-ai
+```
+
+Create a `.env` file in the repository root. Add `GEMINI_API_KEY=your_gemini_api_key` to enable NOVA's Gemini Live voice. The file is required by Compose even when running offline; leave it empty if Gemini is not needed. Do not commit `.env`.
+
+Build the web image once. Compose uses the `ironverse-ai` image and does not build it itself. The first build needs internet to download the hand-tracking assets.
+
+```powershell
+$env:DOCKER_BUILDKIT = "0"
+docker build -t ironverse-ai .
+Remove-Item Env:DOCKER_BUILDKIT
+```
+
+On macOS or Linux, use `DOCKER_BUILDKIT=0 docker build -t ironverse-ai .` for the build command.
+
+Start the app and check the containers:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+Open <http://localhost:8080/?kiosk=1> and allow camera access. Follow logs with `docker compose logs -f`; stop the app with `docker compose down`.
+
 ## Exhibition start
 Launch Chrome fullscreen on the preview URL, e.g.
 `chrome --kiosk --autoplay-policy=no-user-gesture-required "http://localhost:4173/?kiosk=1"`
